@@ -23,22 +23,21 @@ Werden neue Kameras in BlueIris angelegt, so können diese über dieses Modul in
 
 ## 2. Voraussetzungen
 
-  - IPS ab Version 5.3  
+  - IP-Symcon ab Version 9.0
   - angelegter Benutzer (Zur Konfiguration werden Adminrechten benötigt) in Blue Iris
   - Aktivierter Webserver der vom IP-Symcon Server aus erreichbar ist
  
 ## 3. Installation
 
-   1. **ab IPS 5.3:**  
-       `https://github.com/Acer90/SymconModule`  
-        oder kostenlos im Modulstore unter "Blue Iris"
+   1. **Bibliothek hinzufügen**\
+       `https://github.com/Burki24/BlueIris` oder kostenlos im Modulstore unter "Blue Iris"
    2. Erstellen der Konfigurator Instance
    3. Konfiguration des Gateways
    4. Erstellen der Module über den Konfigurator
 
 ## 4. Hinweise zur Verwendung
 Dieses Modul sollte nach der Installation als erstes angelegt werden.
-Nach dem Anlegen der Instance ist das Gateway zu konfigurieren.
+Nach dem Anlegen der Instanz ist das Gateway zu konfigurieren. Der Konfigurator ordnet Kameras und die Systeminstanz dem verbundenen Gateway zu. Bereits eingerichtete Kameras bleiben sichtbar, wenn Blue Iris vorübergehend keine Kameraliste liefert.
 
 ## 5. Einrichten im Modul
 

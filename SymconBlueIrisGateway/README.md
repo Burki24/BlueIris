@@ -22,25 +22,51 @@ Dieses Modul dient zum Abrufen und Steuern der [Blue Iris Software](https://blue
 
 ## 2. Voraussetzungen
 
-  - IPS ab Version 5.3  
+  - IP-Symcon ab Version 9.0
   - angelegter Benutzer (Zur Konfiguration werden Adminrechten benötigt) in Blue Iris
   - Aktivierter Webserver der vom IP-Symcon Server aus erreichbar ist
  
 ## 3. Installation
 
-   1. **ab IPS 5.3:**  
-       `https://github.com/Acer90/SymconModule`  
-        oder kostenlos im Modulstore unter "Blue Iris"
+   1. **Bibliothek hinzufügen**\
+       `https://github.com/Burki24/BlueIris` oder kostenlos im Modulstore unter "Blue Iris"
    2. Erstellen der Konfigurator Instance
    3. Konfiguration des Gateways
    4. Erstellen der Module über den Konfigurator
 
 ## 4. Hinweise zur Verwendung
-Dieses Modul wird durch den Konfigurator automatisch angelegt
+Dieses Modul wird durch den Konfigurator automatisch angelegt.
+
+Trage die Adresse des Blue-Iris-Servers und den Benutzernamen ein. Das Gateway wartet nach **Übernehmen** auf die erste erfolgreiche Anmeldung. Mit **Daten synchronisieren** kannst du sie sofort anstoßen, auch bei deaktivierter automatischer Abfrage.
+
+Für HTTPS wähle **Protokoll** → **HTTPS** und trage den dafür in Blue Iris eingerichteten Port ein. Der in **IP-Adresse** eingetragene Hostname bzw. die IP-Adresse muss zum Zertifikat passen. Bei einer fehlgeschlagenen TLS- oder Zertifikatsprüfung zeigt das Gateway einen HTTPS-Fehler an.
+
+Für ein selbstsigniertes Serverzertifikat wähle **HTTPS-Zertifikat importieren**. Wähle die öffentliche Zertifikatsdatei im PEM-Format aus und klicke auf **Ins Formular laden**. Unter **PEM-Zertifikat manuell bearbeiten** kannst du den vorgeschlagenen Inhalt prüfen. Mit **Übernehmen** speicherst du das Zertifikat zusammen mit deinen übrigen Formularänderungen. Für ein von einer privaten CA ausgestelltes Serverzertifikat importiere das öffentliche CA-Zertifikat. Der Dialog akzeptiert PEM-Dateien mit der Endung `.pem`, `.crt` oder `.cer` bis 64 KiB. Die PFX mit dem privaten Schlüssel bleibt auf dem Blue-Iris-Server.
+
+Unter **PEM-Zertifikat manuell bearbeiten** kannst du den Text mit `BEGIN CERTIFICATE` und `END CERTIFICATE` auch einfügen, ändern oder leer lassen. Speichere manuelle Änderungen mit **Übernehmen**. Ein leeres Feld verwendet den Standard-Zertifikatsspeicher von Symcon. Das Modul verwendet das hinterlegte PEM für die JSON-API und die HTTPS-Prüfung der MJPEG-Adresse. Dafür sind PHP ab 8.2, OpenSSL und cURL mit `CURLOPT_CAINFO_BLOB` erforderlich.
 
 ## 5. Einrichten im Modul
     
 1. Das Kürzel der Shortname wird in BlueIris definiert, dieser Dient auch diesen Modul zur verknüpfung mit der richtigen Kamera
+
+### Alarmereignisse empfangen
+
+1. Hinterlege im Gateway unter **Token für Alarm-WebHook** ein eigenes zufälliges Token mit 32 bis 128 Zeichen aus `A–Z`, `a–z`, `0–9`, `_` und `-`. Ein geeignetes Token erzeugst du beispielsweise mit `bin2hex(random_bytes(32))`. Nach **Übernehmen** erscheint unter dem Gateway das Skript **Blue-Iris-Alarm-WebHook**.
+2. Verknüpfe in der Symcon-Kerninstanz **WebHook Control** einen eindeutigen Pfad wie `/hook/blueiris-alert-<Gateway-ID>` mit diesem Skript. Verwende für den Aufruf eine interne HTTPS-Adresse von Symcon.
+3. Aktiviere **Alarmereignisse für Automationen** in den gewünschten Symcon-Kamerainstanzen dieses Gateways.
+4. Ergänze in Blue Iris bei **On Alert** die Aktion **Web request or MQTT** und wähle `https://`. Trage die Symcon-Adresse mit dem zugeordneten Pfad ohne `https://` in das Adressfeld ein. Verwende die folgenden Einträge in **Add HTTP headers** und **Post/payload**.
+
+```text
+X-BlueIris-Event-Token: <dein Token>
+```
+
+```text
+&ALERT_DB|&ALERT_TIME|&CAM|&TYPE|&MEMO
+```
+
+Blue Iris muss für den Alarm einen Datenbankeintrag und dessen Zeitstempel liefern. Symcon akzeptiert den WebHook per POST mit passendem Token. Ein leerer Token im Gateway deaktiviert den Empfang. [Blue-Iris-Webanfragen und Makros](https://blueirissoftware.com/BlueIris.PDF#page=185) · [WebHook Control](https://www.symcon.de/de/llms/modules/webhook-control.md)
+
+Nach dem Modulupdate wird das ursprünglich erzeugte Alarm-WebHook-Skript beim Anwenden der Gateway-Konfiguration aktualisiert. Seine Skript-ID und die Zuordnung in **WebHook Control** bleiben erhalten. Eigene Änderungen am Skript bleiben bestehen.
 
 ## 6. PHP-Befehlsreferenz
 
@@ -55,22 +81,22 @@ Dieses Modul wird durch den Konfigurator automatisch angelegt
   $instanceID = 54321;
   
   //gibt die sessionId nach den Loginwert zurück
-  $sessionID = SymconBlueIrisGateway_Login($instanceID);
+  $sessionID = BlueIrisGateway_Login($instanceID);
   
   //Über diese Funktion, kann selbständig Daten an den BlueIris Webserver gesendet werden.
   //die ausgabe erfolgt als JSON String!
-  SymconBlueIrisGateway_SendJSONData($instanceID, string $cmd, string $json_string);
+  BlueIrisGateway_SendJSONData($instanceID, string $cmd, string $json_string);
   
   //gibt alle Cams mit Information aus
   //die ausgabe erfolgt als JSON String!
-  SymconBlueIrisGateway_CamList($instanceID, $sessionID);
+  BlueIrisGateway_CamList($instanceID, $sessionID);
   
   //Synchronisiert die BlueIris-Daten mit den Child-Instancen
   //wird durch das Festgelegt Interval ausgeführt.
-  SymconBlueIrisGateway_SyncData($instanceID);
+  BlueIrisGateway_SyncData($instanceID);
   
   //logt die Benutzer(SessionID) wieder aus
-  SymconBlueIrisGateway_Logout($instanceID, $sessionID);
+  BlueIrisGateway_Logout($instanceID, $sessionID);
 ```
 
 ## 7. Parameter / Modul-Infos
@@ -85,13 +111,15 @@ Eigenschaften des 'Device' für Get/SetProperty-Befehle:
 
 | Eigenschaft |  Typ   | Standardwert  |                                                      Funktion                                                       |
 |:-----------:|:------:|:-------------:|:-------------------------------------------------------------------------------------------------------------------:|
-|  IPAddress  | string | 192.168.178.1 |                                         IP-Adresse des BlueIris Webservers                                          |
+|  IPAddress  | string | leer | IP-Adresse oder Hostname des Blue-Iris-Webservers |
+|  Protocol   | string |  `http`      |  `http` oder `https` für JSON-API und MJPEG                                                               |
+|  TlsCertificate | string | leer | Öffentliches PEM-Zertifikat für die HTTPS-Verbindungen des Moduls |
 |    Port     |  int   |      81       |                                            Port des BlueIris Webservers                                             |
-|   Timeout   |  int   |       3       |                              Zeit ab wann eine Abfrage abgebrochen wird (in Sekunden)                               |
+|   Timeout   |  int   |       3       |                              Maximale Dauer pro HTTP-Anfrage in Sekunden                               |
 |  Username   | string |     admin     | Benutzername für das BlueIris Webinterface<br/>Für die konfiguration über die Webapi sind Adminrechte erforderlich! |
 |  Password   | string |               |                                       Passwort für den Webinterface-Benutzer                                        |
 |  Interval   |  int   |      10       |                                           Abfrage interval (in Sekunden)                                            |
-|    Debug    |  bool  |     false     |                                    Erweitere Debug-Ausgaben in der Debug-Konsole                                    |
+|    Debug    |  bool  |     false     |                                    Zeigt bereinigte Fehlermeldungen in der Debug-Konsole                                    |
 
 ## 8. Datenaustausch
 

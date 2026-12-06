@@ -1,10 +1,15 @@
-[![Version](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-2.0-blue.svg)]()
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.3%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-3-%28Stable%29-Changelog)
+# BlueIris
 
-# JSlive
-Die Bibiliotek dient zum verteilen der JSLive-Module im Modulstore
-Alle meine Module unter: https://github.com/Acer90/SymconModule
+[![Symcon](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Symcon-Version](https://img.shields.io/badge/Symcon%20Version-9.0%2B-green.svg)](library.json)
+[![Lizenz](https://img.shields.io/badge/License-GPL--3.0-brightgreen.svg)](LICENSE)
+[![Check Style](https://github.com/Burki24/BlueIris/actions/workflows/style.yml/badge.svg?branch=dev)](https://github.com/Burki24/BlueIris/actions/workflows/style.yml?query=branch%3Adev)
+[![Tests](https://github.com/Burki24/BlueIris/actions/workflows/tests.yml/badge.svg?branch=dev)](https://github.com/Burki24/BlueIris/actions/workflows/tests.yml?query=branch%3Adev)
+[![Modulversion](https://img.shields.io/badge/Modul%20Version-3.0-blue.svg)](library.json)
+
+Die Bibliothek verbindet IP-Symcon mit dem Blue-Iris-Server. Sie erkennt Kameras, zeigt Kamera- und Serverstatus an und ermöglicht Kamerasteuerung und MJPEG-Streams.
+
+Die Änderungen stehen in der [Versionshistorie](CHANGELOG.md).
 
 ## Dokumentation
 
@@ -12,7 +17,7 @@ Alle meine Module unter: https://github.com/Acer90/SymconModule
 
 1. [Funktionsumfang](#1-funktionsumfang)  
 2. [Voraussetzungen](#2-voraussetzungen)  
-3. [Lizenz](#6-lizenz)
+3. [Lizenz](#3-lizenz)
 
 ## 1. Funktionsumfang
 
@@ -30,7 +35,7 @@ Alle meine Module unter: https://github.com/Acer90/SymconModule
 
 ## 2. Voraussetzungen
 
- - IPS 5.3 oder höher  
+- IP-Symcon ab Version 9.0
 
 ## 3. Lizenz
 

@@ -22,15 +22,14 @@
 
 ## 2. Voraussetzungen
 
-  - IPS ab Version 5.3  
+  - IP-Symcon ab Version 9.0
   - angelegter Benutzer (Zur Konfiguration werden Adminrechten benötigt) in Blue Iris
   - Aktivierter Webserver der vom IP-Symcon Server aus erreichbar ist
  
 ## 3. Installation
 
-   1. **ab IPS 5.3:**  
-       `https://github.com/Acer90/SymconModule`  
-        oder kostenlos im Modulstore unter "Blue Iris"
+   1. **Bibliothek hinzufügen**\
+       `https://github.com/Burki24/BlueIris` oder kostenlos im Modulstore unter "Blue Iris"
    2. Erstellen der Konfigurator Instance
    3. Konfiguration des Gateways
    4. Erstellen der Module über den Konfigurator
@@ -38,7 +37,26 @@
 ## 4. Hinweise zur Verwendung
 Dieses Modul sollten über den Configurator angelegt werden
 
+Die Störungsübersicht steht in den Variablen unter der Systeminstanz. Sie verwendet die reguläre Status- und Kameraabfrage des Gateways.
+
+| Variable | Bedeutung |
+| --- | --- |
+| Letzte erfolgreiche Verbindung (`LastSuccessfulConnection`) | Zeitpunkt der letzten erfolgreichen Statusabfrage laut Symcon-Systemzeit. Bei einem Verbindungsfehler bleibt er stehen. |
+| Kameras ohne Signal (`CamerasWithoutSignal`) | Namen der aktivierten Kameras, für die Blue Iris Signalverlust meldet. Kameragruppen werden ausgelassen. |
+| Blue-Iris-Warnungen (`Warnings`) | Anzahl der von Blue Iris für das Gateway-Konto gemeldeten Warnungen. Die Meldungstexte stehen bei aktivierter Option `GetLog` in der vorhandenen Log-Variable. |
+| Speicherstatus (`StorageStatus`) | Pro Laufwerk tatsächlich freier Speicher, Gesamtkapazität, von Blue Iris belegter und zugewiesener Speicher in GiB. Eine Überbelegung wird zusätzlich angezeigt. |
+
+Die Übersicht behält bei fehlgeschlagenen Abfragen die zuletzt empfangenen Werte.
+
 ## 5. Einrichten im Modul
+
+### Profilwahl
+
+**Aktiver Profilname** und **Profilmodus** zeigen den von Blue Iris gemeldeten Zustand. Die Systeminstanz übernimmt die Profilnamen vom verbundenen Gateway. **Profilsteuerung aktivieren** schaltet die Bedienung für diese Instanz frei. Das Gateway-Konto benötigt für die expliziten Moduswechsel Blue-Iris-Administratorrechte.
+
+Wähle im Modulformular ein **Blue-Iris-Profil** und verwende **Temporär wechseln**, **Gewähltes Profil halten** oder **Zeitplan fortsetzen**. In der Visualisierung wechselt die bestehende Variable **Profil** temporär zum gewählten Profil. Mit **Profilmodus** lässt sich das aktive Profil halten, temporär verwenden oder der Zeitplan fortsetzen. Angezeigt wird der nach dem Befehl von Blue Iris zurückgelesene Zustand.
+
+Für Skripte steht `SymconBlueIrisSystem_SetProfileMode($instanceID, $mode, $profile)` zur Verfügung. `0` setzt den Zeitplan fort, `1` hält das Profil und `2` wechselt temporär. Mit `-1` als Profilnummer verwendet die Aktion das aktuell gemeldete Profil. Die Methode liefert `true`, wenn Blue Iris den gewünschten Zustand bestätigt.
     
 - Das Interval legt fest wie oft Clips Alerts und Logs von BlueIris abgerufen werden
 
@@ -76,7 +94,7 @@ Dieses Modul sollten über den Configurator angelegt werden
   
   //Synchronisiert die AlertList-, ClipList- und LogVariable (Nur aktiv, wenn einer der 3 Eigenschaften im Modul aktiv sind!)
   //wird durch das Festgelegt Interval ausgeführt.
-  SymconBlueIrisGateway_SyncData($instanceID);
+  SymconBlueIrisSystem_SyncData($instanceID);
 
 ```
 

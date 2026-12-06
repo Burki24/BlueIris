@@ -1,487 +1,905 @@
 <?php
-    // Klassendefinition
-    class BlueIrisGateway extends IPSModule {
 
-        public function Create() {
-            parent::Create();
+declare(strict_types=1);
 
-            // Modul-Eigenschaftserstellung
-            $this->RegisterPropertyString("IPAddress", "192.168.178.1"); 
-            $this->RegisterPropertyInteger("Port", 81);
-            $this->RegisterPropertyInteger("Timeout", 3);
-            $this->RegisterPropertyInteger("Interval", 10);
-            $this->RegisterPropertyString("Username", "admin");
-            $this->RegisterPropertyString("Password", "");
+require_once __DIR__ . '/../libs/DataMessage.php';
+require_once __DIR__ . '/../libs/TlsTrust.php';
+require_once __DIR__ . '/../libs/RecentAlerts.php';
+require_once __DIR__ . '/../libs/AlarmEvent.php';
 
-            $this->RegisterPropertyBoolean("Debug", false);
+use BlueIris\AlarmEvent;
+use BlueIris\DataMessage;
+use BlueIris\RecentAlerts;
+use BlueIris\TlsTrust;
 
-            $this->SetBuffer("Session", "");
+class BlueIrisGateway extends IPSModule
+{
+    private const MAX_CERTIFICATE_FILE_SIZE = 64 * 1024;
+    private const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
 
-            //event erstellen
-            $this->RegisterTimer("SyncData", $this->ReadPropertyInteger("Interval"), 'BlueIrisGateway_SyncData($_IPS[\'TARGET\']);');
+    public function Create()
+    {
+        parent::Create();
+
+        $this->RegisterPropertyString('IPAddress', '');
+        $this->RegisterPropertyInteger('Port', 81);
+        $this->RegisterPropertyString('Protocol', 'http');
+        $this->RegisterPropertyString('TlsCertificate', '');
+        $this->RegisterPropertyInteger('Timeout', 3);
+        $this->RegisterPropertyInteger('Interval', 10);
+        $this->RegisterPropertyString('Username', 'admin');
+        $this->RegisterPropertyString('Password', '');
+        $this->RegisterPropertyString('AlarmWebhookToken', '');
+        $this->RegisterPropertyBoolean('Debug', false);
+
+        $this->RegisterTimer('SyncData', 0, 'BlueIrisGateway_SyncData($_IPS[\'TARGET\']);');
+    }
+
+    public function ApplyChanges()
+    {
+        parent::ApplyChanges();
+        $this->SetBuffer('BlueIrisSession', '');
+        if ($this->GetAlarmWebhookToken() !== '') {
+            $this->ConfigureAlarmWebhookScript();
+        }
+        if ($this->GetBaseURL() === null) {
+            $this->SetTimerInterval('SyncData', 0);
+            return;
+        }
+        if (!TlsTrust::isValid($this->GetTlsCertificate())) {
+            $this->Fail(206, 'Das hinterlegte PEM-Zertifikat ist ungültig oder wird von der PHP-Laufzeit nicht unterstützt.');
+            $this->SetTimerInterval('SyncData', 0);
+            return;
         }
 
-        public function ApplyChanges() {
-            // Diese Zeile nicht löschen
-            parent::ApplyChanges();
-            $this->SetBuffer("Session", "");
+        $this->SetStatus(106);
+        $this->SetTimerInterval('SyncData', max(0, $this->ReadPropertyInteger('Interval')) * 1000);
+    }
 
-            $this->SetStatus(102);
-            $this->SetTimerInterval("SyncData", $this->ReadPropertyInteger("Interval")*1000);
-        }
-
-        public function ForwardData($JSONString) {
-            $rData = json_decode($JSONString, true);
-            $buffer = json_decode($rData["Buffer"], true);
-
-            switch($buffer['cmd']) {
-                case "GetLink":
-                    return $this->GetLink();
-                case "CamConfig":
-                    return $this->CamConfig($buffer['data']);
-                case "AlertList":
-                    return $this->AlertList($buffer['data']);
-                case "ClipList":
-                    return $this->ClipList($buffer['data']);
-                case "PTZ":
-                    return $this->PTZ($buffer['data']);
-                case "Trigger":
-                    return $this->Trigger($buffer['data']);
-                case "Status":
-                    $sid = $this->Login();
-                    return $this->Status($sid, $buffer['data']);
-                case "Log":
-                    return $this->Log();
-                case "SysConfig":
-                    return $this->SysConfig();
-                default:
-                    $this->SendDebug(__FUNCTION__, "ACTION " . $buffer['cmd'] . " FOR THIS MODULE NOT DEFINED!", 0);
+    public function GetConfigurationForm(): string
+    {
+        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true, 512, JSON_THROW_ON_ERROR);
+        $certificate = trim($this->ReadPropertyString('TlsCertificate'));
+        if ($certificate !== '') {
+            foreach ($form['elements'] as $index => $field) {
+                if (($field['name'] ?? '') === 'TlsCertificateStatus') {
+                    $form['elements'][$index]['caption'] = TlsTrust::isValid($certificate)
+                        ? 'PEM certificate stored for HTTPS'
+                        : 'Stored PEM certificate is invalid or unsupported';
                     break;
+                }
             }
         }
+        return json_encode($form, JSON_THROW_ON_ERROR);
+    }
 
-        public function SendJSONData (string $cmd, string $json_string){
-            $IPAddress = $this->ReadPropertyString("IPAddress");
-            $Port = $this->ReadPropertyInteger("Port");
-            $Timeout = $this->ReadPropertyInteger("Timeout");
-
-            $session = $this->Login();
-            if($session == "ERROR"){
-                //wrong login stop function
-                $this->SendDebug(__FUNCTION__, "Wrong Login!", 0);
-                return;
-            }
-
-
-            $jData = json_decode($json_string, true);
-            $sData = array("cmd" => $cmd, "session" => $session);
-
-            if(is_array($jData) && count($jData) > 0) $sData = array_merge($sData, $jData);
-
-            $json_string = json_encode($sData);
-            $this->SendDebug(__FUNCTION__, $json_string, 0);
-
-            $url = 'http://'.$IPAddress.":".$Port."/json";
-
-            $ch = curl_init($url);
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $json_string);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch,CURLOPT_CONNECTTIMEOUT,$Timeout);
-            curl_setopt($ch, CURLOPT_COOKIE, 'PHPSESSID='.$session);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array(
-                    'Content-Type: application/json',
-                    'Content-Length: ' . strlen($json_string))
-            );
-            $result = curl_exec($ch);
-
-            $this->SendDebug(__FUNCTION__, $result, 0);
-
-            if(curl_errno($ch))
-            {
-                if($ch == curl_errno($ch)) $this->SetStatus(204); else $this->SendDebug(__FUNCTION__, 'Curl error: ' . curl_error($ch), 0);
-                return "{}";
-            }
-
-            curl_close($ch);
-
-            return  $result;
+    public function ProcessAlarmWebhook(string $method = '', string $signature = '', string $encodedBody = ''): int
+    {
+        $configuredToken = $this->GetAlarmWebhookToken();
+        if ($configuredToken === '') {
+            return 404;
+        }
+        if ($method !== 'POST') {
+            return 405;
+        }
+        // The module has no HTTP request context. Authenticate the forwarded payload without receiving the raw token.
+        if (!hash_equals(hash_hmac('sha256', $method . "\n" . $encodedBody, $configuredToken), $signature)) {
+            return 403;
         }
 
-        public function Login()
-        {
-            $run = 0;
-            $sid = $this->GetBuffer("Session");
+        if (strlen($encodedBody) > 4 * intdiv(AlarmEvent::MAX_BODY_BYTES + 3, 3)) {
+            return 413;
+        }
+        $body = base64_decode($encodedBody, true);
+        if ($body === false) {
+            return 400;
+        }
+        if (strlen($body) > AlarmEvent::MAX_BODY_BYTES) {
+            return 413;
+        }
+        $event = AlarmEvent::fromWebhook($body);
+        if ($event === null) {
+            return 422;
+        }
 
-            while (true) {
-                $IPAddress = $this->ReadPropertyString("IPAddress");
-                $Port = $this->ReadPropertyInteger("Port");
-                $Timeout = $this->ReadPropertyInteger("Timeout");
-                $Username = $this->ReadPropertyString("Username");
-                $Password = $this->ReadPropertyString("Password");
-                $url = 'http://' . $IPAddress . ":" . $Port . "/json";
+        $responses = $this->SendDataToChildren(DataMessage::encode(DataMessage::CAMERA_UPDATE, [
+            'cmd' => 'AlarmEvent', 'sname' => $event['camera'], 'payload' => $event
+        ]));
+        if (is_array($responses) && in_array('alarm-retry', $responses, true)) {
+            return 503;
+        }
+        return is_array($responses) && in_array('alarm-accepted', $responses, true) ? 204 : 404;
+    }
 
-                if (empty($sid)) {
+    /** Validates the selected PEM and stages it in the open form for Apply. */
+    public function ImportTlsCertificate(string $file): string
+    {
+        if ($file === '') {
+            return $this->Translate('Select a public PEM certificate file.');
+        }
+        if (strlen($file) > 4 * intdiv(self::MAX_CERTIFICATE_FILE_SIZE + 2, 3)) {
+            return $this->Translate('The certificate file exceeds 64 KiB.');
+        }
+        $decoded = base64_decode($file, true);
+        if ($decoded === false) {
+            return $this->Translate('The file must contain only public PEM certificates supported by this PHP runtime.');
+        }
+        if (strlen($decoded) > self::MAX_CERTIFICATE_FILE_SIZE) {
+            return $this->Translate('The certificate file exceeds 64 KiB.');
+        }
+        if (strncmp($decoded, "\xEF\xBB\xBF", 3) === 0) {
+            $decoded = substr($decoded, 3);
+        }
+        $certificate = trim($decoded);
+        if ($certificate === '' || !TlsTrust::isValid($certificate)) {
+            return $this->Translate('The file must contain only public PEM certificates supported by this PHP runtime.');
+        }
+        if (!$this->UpdateFormField('TlsCertificate', 'value', $certificate)) {
+            return $this->Translate('The PEM certificate could not be loaded into the form.');
+        }
 
+        return '';
+    }
 
-                    $data = array("cmd" => "login");
-                    $data_string = json_encode($data);
+    public function ForwardData($JSONString)
+    {
+        $message = DataMessage::decode(
+            $JSONString,
+            DataMessage::CAMERA_REQUEST,
+            DataMessage::SYSTEM_REQUEST,
+            DataMessage::CONFIGURATOR_REQUEST
+        );
+        $data = $message['data'] ?? [];
+        if (!is_array($data)) {
+            return null;
+        }
 
-                    $ch = curl_init($url);
-                    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
-                    curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
-                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $Timeout);
+        switch ($message['cmd'] ?? null) {
+            case 'GetLink':
+                $certificate = $this->GetTlsCertificate();
+                $link = [
+                    'link' => $this->GetBaseURL(),
+                    'user' => $this->ReadPropertyString('Username'),
+                    'pw'   => $this->ReadPropertyString('Password')
+                ];
+                if (!TlsTrust::isValid($certificate)) {
+                    $link['link'] = null;
+                } elseif ($certificate !== '' && $link['link'] !== null) {
+                    $link['tlsCertificate'] = $certificate;
+                }
+                return json_encode($link);
+            case 'CamConfig':
+                return $this->SendCommand('camconfig', $data);
+            case 'GetSnapshot':
+                return (json_decode($JSONString, true)['DataID'] ?? null) === DataMessage::CAMERA_REQUEST
+                    ? $this->ReadSnapshot($data['camera'] ?? null)
+                    : null;
+            case 'SetCameraControl':
+                return (json_decode($JSONString, true)['DataID'] ?? null) === DataMessage::CAMERA_REQUEST
+                    ? json_encode($this->ChangeCameraControl($data), JSON_THROW_ON_ERROR)
+                    : null;
+            case 'AlertList':
+                return $this->SendCommand('alertlist', $data);
+            case 'ClipList':
+                return $this->SendCommand('cliplist', $data);
+            case 'PTZ':
+                return $this->SendCommand('ptz', $data);
+            case 'Trigger':
+                return $this->SendCommand('trigger', $data);
+            case 'Status':
+                return $this->SendCommand('status', $data);
+            case 'SetProfileMode':
+                return (json_decode($JSONString, true)['DataID'] ?? null) === DataMessage::SYSTEM_REQUEST
+                    ? json_encode($this->ChangeProfileMode($data), JSON_THROW_ON_ERROR)
+                    : null;
+            case 'Log':
+                return $this->SendCommand('log', $data);
+            case 'SysConfig':
+                return $this->SendCommand('sysconfig', $data);
+        }
 
-                    $result = curl_exec($ch);
+        return null;
+    }
 
-                    if (curl_errno($ch)) {
-                        if ($ch == curl_errno($ch)) $this->SetStatus(204); else echo 'Curl error: ' . curl_error($ch);
-                        return "ERROR";
+    public function SendJSONData(string $cmd, string $json_string)
+    {
+        $session = $this->Login();
+        if ($session === 'ERROR') {
+            return null;
+        }
+
+        $data = json_decode($json_string, true);
+        $response = $this->Request($cmd, is_array($data) ? $data : [], $session);
+        return $response['raw'] ?? '{}';
+    }
+
+    public function Login()
+    {
+        $session = $this->GetBuffer('BlueIrisSession');
+        if ($session !== '') {
+            $response = $this->Authenticate($session);
+            if ($response === null) {
+                return 'ERROR';
+            }
+            if ($response['result'] === 'success') {
+                return $this->SaveSession($response);
+            }
+            $this->SetBuffer('BlueIrisSession', '');
+        }
+
+        $challenge = $this->Request('login');
+        if ($challenge === null) {
+            return 'ERROR';
+        }
+        $session = $challenge['body']['session'] ?? null;
+        if (!is_string($session) || $session === '') {
+            $this->Fail(203, 'Blue Iris hat keine Sitzungskennung geliefert.');
+            return 'ERROR';
+        }
+
+        $response = $this->Authenticate($session);
+        if ($response === null) {
+            return 'ERROR';
+        }
+        if ($response['result'] !== 'success') {
+            $this->Fail(205, 'Blue Iris hat die Anmeldung abgelehnt.');
+            return 'ERROR';
+        }
+
+        return $this->SaveSession($response);
+    }
+
+    public function Logout(?string $session = null)
+    {
+        if ($session === null) {
+            $this->Fail(203, 'Abmeldung ohne Sitzungskennung.');
+            return 'ERROR';
+        }
+
+        $response = $this->Request('logout', [], $session);
+        if ($response === null) {
+            return 'ERROR';
+        }
+        if ($response['body']['result'] !== 'success') {
+            return false;
+        }
+
+        if ($session === $this->GetBuffer('BlueIrisSession')) {
+            $this->SetBuffer('BlueIrisSession', '');
+        }
+
+        return true;
+    }
+
+    public function CamList(?string $session = null)
+    {
+        if ($session === null) {
+            $this->Fail(203, 'Kameraliste ohne Sitzungskennung angefordert.');
+            return 'ERROR';
+        }
+
+        return $this->ReadCameraList($session) ?? [];
+    }
+
+    public function SyncData()
+    {
+        $session = $this->Login();
+        if ($session === 'ERROR') {
+            return;
+        }
+
+        $cameras = $this->ReadCameraList($session);
+        if ($cameras !== null) {
+            $configuratorCameras = [];
+            $camerasWithoutSignal = [];
+            $cameraSignalKnown = true;
+            foreach ($cameras as $camera) {
+                $shortName = $camera['optionValue'] ?? null;
+                if (!is_string($shortName) || $shortName === '') {
+                    $cameraSignalKnown = false;
+                    continue;
+                }
+
+                $configuratorCameras[] = [
+                    'name'      => $camera['optionDisplay'] ?? $shortName,
+                    'shortName' => $shortName,
+                    'ptz'       => (bool) ($camera['ptz'] ?? false)
+                ];
+
+                $cameraKey = strtolower($shortName);
+                $isGroup = $cameraKey === 'index' || str_starts_with($shortName, '@') || is_array($camera['group'] ?? null);
+                if (!$isGroup && !in_array($camera['isEnabled'] ?? null, [false, 0, '0'], true)) {
+                    $noSignal = $camera['isNoSignal'] ?? null;
+                    if (in_array($noSignal, [true, 1, '1'], true)) {
+                        $name = $camera['optionDisplay'] ?? null;
+                        $camerasWithoutSignal[$cameraKey] = is_string($name) && trim($name) !== '' ? trim($name) : $shortName;
+                    } elseif (!in_array($noSignal, [false, 0, '0'], true)) {
+                        $cameraSignalKnown = false;
                     }
-                    curl_close($ch);
-
-                    $output = json_decode($result, true);
-                    $this->SendDebug(__FUNCTION__, $result, 0);
-
-                    $sid = $output["session"];
-
                 }
 
-                $userlogin = $Username . ":" . $sid . ":" . $Password;
-                $userlogin = preg_replace('/[^A-Za-z0-9. :-]/', '', $userlogin);
-                $response = md5($userlogin);
-
-                $data = array("cmd" => "login", "session" => $sid, "response" => $response);
-                $data_string = json_encode($data);
-
-                $i = 0;
-
-                $ch = curl_init($url);
-                curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $Timeout);
-                curl_setopt($ch, CURLOPT_COOKIE, 'PHPSESSID=' . $sid);
-                curl_setopt($ch, CURLOPT_HTTPHEADER, array(
-                        'Content-Type: application/json',
-                        'Content-Length: ' . strlen($data_string))
-                );
-                $result = curl_exec($ch);
-
-                if (curl_errno($ch)) {
-                    if ($ch == curl_errno($ch)) $this->SetStatus(204); else echo 'Curl error: ' . curl_error($ch);
-                    return "ERROR";
-                }
-
-                curl_close($ch);
-
-                $output = json_decode($result, true);
-
-                //print_r($output);
-                if ($output["result"] == "fail") {
-                    $this->SetStatus(205);
-                    $this->SetBuffer("Session", "");
-                    $run++;
-
-                    if($run > 5){
-                        $this->SendDebug(__FUNCTION__, $result, 0);
-                        return "ERROR";
-                    }else{
-                        $this->Logout($sid);
-                        $sid = "";
-                    }
-                } else {
-                    $this->SetStatus(102);
-                    //$this->SendDebug(__FUNCTION__, $result, 0);
-                    $this->SetBuffer("Session", $output["session"]);
-                    return $output["session"];
-                }
-            }
-        }
-        public function Logout(string $session = null){
-            if(is_null($session)){
-                $this->SetStatus(203);
-                return "ERROR";
-            } 
-
-            $id = $this->InstanceID;
-            $IPAddress = $this->ReadPropertyString("IPAddress");
-            $Port = $this->ReadPropertyInteger("Port");
-            $Timeout = $this->ReadPropertyInteger("Timeout");
-            $Username = $this->ReadPropertyString("Username");
-            $Password = $this->ReadPropertyString("Password");
-
-            $url = 'http://'.$IPAddress.":".$Port."/json";
-
-            $data = array("cmd" => "logout", "session" => $session);                                                                 
-            $data_string = json_encode($data);                                                                                   
-                                                                                                                                
-            $ch = curl_init($url);                                                                      
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");                                                                     
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);                                                                  
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); 
-            curl_setopt($ch,CURLOPT_CONNECTTIMEOUT,$Timeout);
-            curl_setopt($ch, CURLOPT_COOKIE, 'PHPSESSID='.$session);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array(                                                                          
-                'Content-Type: application/json',                                                                                
-                'Content-Length: ' . strlen($data_string))                                                                       
-            );     
-            $result = curl_exec($ch);
-
-            if(curl_errno($ch))
-            {
-                if($ch == curl_errno($ch)) $this->SetStatus(204); else echo 'Curl error: ' . curl_error($ch);
-                return "ERROR";
-            }
-
-            curl_close($ch);
-
-            $output = json_decode($result, true);
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            if($output["result"] == "success"){
-                return True;
-            }else{
-                return False;
-            };
-        }
-
-        public function CamList(string $session = null){
-            if(is_null($session)){
-                $this->SetStatus(203);
-                return "ERROR";
-            }
-
-            $id = $this->InstanceID;
-            $IPAddress = $this->ReadPropertyString("IPAddress");
-            $Port = $this->ReadPropertyInteger("Port");
-            $Timeout = $this->ReadPropertyInteger("Timeout");
-            $Username = $this->ReadPropertyString("Username");
-            $Password = $this->ReadPropertyString("Password");
-
-            $url = 'http://'.$IPAddress.":".$Port."/json";
-
-            $data = array("cmd" => "camlist", "session" => $session);
-            $data_string = json_encode($data);
-
-            $ch = curl_init($url);
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch,CURLOPT_CONNECTTIMEOUT,$Timeout);
-            curl_setopt($ch, CURLOPT_COOKIE, 'PHPSESSID='.$session);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array(
-                    'Content-Type: application/json',
-                    'Content-Length: ' . strlen($data_string))
-            );
-            $result = curl_exec($ch);
-
-            if(curl_errno($ch))
-            {
-                if($ch == curl_errno($ch)) $this->SetStatus(204); else echo 'Curl error: ' . curl_error($ch);
-                return [];
-            }
-
-            curl_close($ch);
-
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return $output["data"];
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return [];
-            };
-        }
-        private function Status(string $session = null, array $data = null){
-            if(is_null($session)) return "{}";
-            if(!is_null($data)) $data = array();
-
-            $result = $this->SendJSONData("status", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function SysConfig(array $data = null){
-            if(!is_null($data)) $data = array();
-
-            $result = $this->SendJSONData("sysconfig", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function Log(){
-            $result = $this->SendJSONData("log", "{}");
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-
-        private function CamConfig(array $data){
-            $result = $this->SendJSONData("camconfig", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function AlertList(array $data){
-            $result = $this->SendJSONData("alertlist", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function ClipList(array $data){
-            $result = $this->SendJSONData("cliplist", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return json_encode($output["data"]);
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function PTZ(array $data){
-            $result = $this->SendJSONData("ptz", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return $output["result"];
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-        private function Trigger(array $data){
-            $result = $this->SendJSONData("trigger", json_encode($data));
-            $this->SendDebug(__FUNCTION__, $result, 0);
-            $output = json_decode($result, true);
-            if($output["result"] == "success"){
-                return $output["result"];
-            }else{
-                $this->SendDebug(__FUNCTION__, $result, 0);
-                return "{}";
-            }
-        }
-
-        public function SyncData(){
-            $sid = $this->Login();
-            if($sid == "ERROR"){
-                //wrong login stop function
-                $this->SendDebug(__FUNCTION__, "Wrong Login!", 0);
-                return;
-            }
-            
-            $result = $this->CamList($sid);
-            $payloadConfigurator = array();
-            if($this->ReadPropertyBoolean("Debug")) $this->SendDebug(__FUNCTION__, json_encode($result), 0);
-
-            foreach ($result as $val) {
-                $itemPayload = array();
-                $itemPayload["name"] = $val["optionDisplay"];
-                $itemPayload["shortName"] = $val["optionValue"];
-                if(array_key_exists("ptz", $val)) $itemPayload["ptz"] = $val["ptz"]; else $itemPayload["ptz"] = false;
-
-                $payloadConfigurator[] = $itemPayload;
-
-                //daten zu den CamInstanzen senden
-                $sendData = array("sname" => $val["optionValue"], "cmd" => "CamList", "payload" => $val);
-                $this->SendDataToChildren(json_encode([
-                    'DataID' => "{99FD6BAA-68AA-D576-8209-4E8E7A33E3E7}",
-                    'Buffer' => utf8_encode(json_encode($sendData))
+                $this->SendDataToChildren(DataMessage::encode(DataMessage::CAMERA_UPDATE, [
+                    'sname'   => $shortName,
+                    'cmd'     => 'CamList',
+                    'payload' => $camera
                 ]));
             }
 
-            //Send data to configurator
-            $sendData = array("cmd" => "CamList", "payload" => $payloadConfigurator);
-            $this->SendDataToChildren(json_encode([
-                'DataID' => "{80FC55A5-8B0F-0642-DB3B-2CA825E3A2A3}",
-                'Buffer' => utf8_encode(json_encode($sendData))
+            $this->SendDataToChildren(DataMessage::encode(DataMessage::CONFIGURATOR_UPDATE, [
+                'cmd'     => 'CamList',
+                'payload' => $configuratorCameras
             ]));
 
-
-            //sync date SystemModul
-            $result = json_decode($this->Status($sid), true);
-            $sendData = array("cmd" => "Status", "payload" => $result);
-            $this->SendDataToChildren(json_encode([
-                'DataID' => "{8AD9F950-FFB3-1BE8-5B4C-1C603EB9887E}",
-                'Buffer' => utf8_encode(json_encode($sendData))
-            ]));
-
-        }
-        private function GetLink(){
-            $output = array();
-            $output["link"] = 'http://'.$this->ReadPropertyString("IPAddress").":".$this->ReadPropertyInteger("Port");
-            $output["user"] = $this->ReadPropertyString("Username");
-            $output["pw"] = $this->ReadPropertyString("Password");
-
-            return json_encode($output);
+            if ($cameraSignalKnown) {
+                $this->SendDataToChildren(DataMessage::encode(DataMessage::SYSTEM_UPDATE, [
+                    'cmd'     => 'CameraSignal',
+                    'payload' => array_values($camerasWithoutSignal)
+                ]));
+            }
         }
 
-        /**
-         * Ergänzt SendDebug um Möglichkeit Objekte und Array auszugeben.
-         * ProgrammCode bei NallChan
-         *
-         * @param string                                           $Message Nachricht für Data.
-         * @param mixed $Data    Daten für die Ausgabe.
-         *
-         * @return int $Format Ausgabeformat für Strings.
-         */
-        protected function SendDebug($Message, $Data, $Format)
-        {
-            if (is_array($Data)) {
-                if (count($Data) > 25) {
-                    $this->SendDebug($Message, array_slice($Data, 0, 20), 0);
-                    $this->SendDebug($Message . ':CUT', '-------------CUT-----------------', 0);
-                    $this->SendDebug($Message, array_slice($Data, -5, null, true), 0);
-                } else {
-                    foreach ($Data as $Key => $DebugData) {
-                        $this->SendDebug($Message . ':' . $Key, $DebugData, 0);
+        $profileLock = 'BlueIris.Profile.' . $this->InstanceID;
+        if (IPS_SemaphoreEnter($profileLock, 0)) {
+            try {
+                $status = $this->ReadSystemStatus($session);
+            } finally {
+                IPS_SemaphoreLeave($profileLock);
+            }
+            if ($status !== null) {
+                $this->SendDataToChildren(DataMessage::encode(DataMessage::SYSTEM_UPDATE, ['cmd' => 'Status', 'payload' => $status]));
+            }
+        }
+        if ($cameras !== null) {
+            $this->SyncRecentAlerts($cameras, $session);
+        }
+    }
+
+    private function ConfigureAlarmWebhookScript(): void
+    {
+        $script = <<<'PHP'
+            <?php
+            if (($_IPS['SENDER'] ?? '') !== 'WebHook') {
+                return;
+            }
+            header('Cache-Control: no-store');
+            $method = $_SERVER['REQUEST_METHOD'] ?? '';
+            $body = file_get_contents('php://input', false, null, 0, BODY_LIMIT);
+            if ($body === false) {
+                http_response_code(400);
+                return;
+            }
+            $encoded = base64_encode($body);
+            $signature = hash_hmac('sha256', $method . "\n" . $encoded, $_SERVER['HTTP_X_BLUEIRIS_EVENT_TOKEN'] ?? '');
+            $status = BlueIrisGateway_ProcessAlarmWebhook(IPS_GetParent($_IPS['SELF']), $method, $signature, $encoded);
+            if ($status === 405) {
+                header('Allow: POST');
+            }
+            http_response_code($status);
+            PHP;
+        $script = str_replace('BODY_LIMIT', (string) (AlarmEvent::MAX_BODY_BYTES + 1), $script);
+
+        $id = @IPS_GetObjectIDByIdent('AlarmWebhook', $this->InstanceID);
+        if ($id === false) {
+            $this->RegisterScript('AlarmWebhook', $this->Translate('Blue Iris alarm webhook'), $script, 0);
+            return;
+        }
+        if (!IPS_ScriptExists($id)) {
+            return;
+        }
+
+        // Replace only the previously generated script and keep the registered hook target ID.
+        $legacy = <<<'PHP'
+            <?php
+            if (($_IPS['SENDER'] ?? '') === 'WebHook') {
+                BlueIrisGateway_ProcessAlarmWebhook(IPS_GetParent($_IPS['SELF']));
+            }
+            PHP;
+        if (str_replace("\r\n", "\n", trim((string) IPS_GetScriptContent($id))) === $legacy) {
+            IPS_SetScriptContent($id, $script);
+        }
+    }
+
+    private function GetAlarmWebhookToken(): string
+    {
+        $token = $this->ReadPropertyString('AlarmWebhookToken');
+        return preg_match('/^[A-Za-z0-9_-]{32,128}$/D', $token) === 1 ? $token : '';
+    }
+
+    private function ReadSystemStatus(string $session): ?array
+    {
+        $body = $this->Request('status', [], $session)['body'] ?? null;
+        if (($body['result'] ?? null) !== 'success' || !is_array($body['data'] ?? null)) {
+            return null;
+        }
+        $status = $body['data'];
+        $status['profileNames'] = json_decode($this->GetBuffer('ProfileNames'), true) ?? [];
+        $status['profileSampleTime'] = microtime(true);
+        return $status;
+    }
+
+    private function ChangeProfileMode(array $data): array
+    {
+        // The explicit /admin lock values differ from the values returned by JSON status.
+        $lockValues = [0 => 0, 1 => 2, 2 => 1];
+        $mode = $data['mode'] ?? null;
+        $profile = $data['profile'] ?? null;
+        $lock = 'BlueIris.Profile.' . $this->InstanceID;
+        $failed = ['confirmed' => false];
+        if (!is_int($mode) || !isset($lockValues[$mode]) || ($profile !== null && (!is_int($profile) || $profile < 0 || $profile > 7))
+            || !IPS_SemaphoreEnter($lock, 1000)) {
+            return $failed;
+        }
+        try {
+            $session = $this->Login();
+            if ($session === 'ERROR' || $this->GetBuffer('ProfileAdmin') !== '1') {
+                return $failed;
+            }
+            $before = $this->ReadSystemStatus($session);
+            $active = $before['profile'] ?? null;
+            $reportedMode = $before['lock'] ?? null;
+            if (!in_array($active, [0, 1, 2, 3, 4, 5, 6, 7, '0', '1', '2', '3', '4', '5', '6', '7'], true)
+                || !in_array($reportedMode, [0, 1, 2, '0', '1', '2'], true)) {
+                return $failed;
+            }
+            $target = $mode === 0 ? (int) $active : ($profile ?? (int) $active);
+            $matches = static fn (array $state): bool => in_array($state['lock'] ?? null, [$mode, (string) $mode], true)
+                && ($mode === 0 || in_array($state['profile'] ?? null, [$target, (string) $target], true));
+            $profileKeys = array_flip(['profile', 'lock', 'profileNames', 'profileSampleTime']);
+            if ($matches($before)) {
+                return ['confirmed' => true, 'state' => array_intersect_key($before, $profileKeys)];
+            }
+
+            $base = $this->GetBaseURL();
+            if ($base === null || !function_exists('curl_init')) {
+                return $failed;
+            }
+            $curl = curl_init($base . '/admin?' . http_build_query(['profile' => $target, 'lock' => $lockValues[$mode]]));
+            if ($curl === false) {
+                return $failed;
+            }
+            $timeout = max(1, $this->ReadPropertyInteger('Timeout'));
+            curl_setopt_array($curl, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_COOKIE         => 'PHPSESSID=' . $session,
+                CURLOPT_CONNECTTIMEOUT => $timeout,
+                CURLOPT_TIMEOUT        => $timeout,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2
+            ]);
+            if (!TlsTrust::configure($curl, $this->GetTlsCertificate())) {
+                return $failed;
+            }
+            // A timeout leaves the outcome unknown. Read it back without repeating the command.
+            curl_exec($curl);
+            $after = $this->ReadSystemStatus($session);
+            return $after === null ? $failed : ['confirmed' => $matches($after), 'state' => array_intersect_key($after, $profileKeys)];
+        } finally {
+            IPS_SemaphoreLeave($lock);
+        }
+    }
+
+    private function SyncRecentAlerts(array $cameras, string $session): void
+    {
+        $now = time();
+        if ($now - (int) $this->GetBuffer('RecentAlertsPoll') < 60) {
+            return;
+        }
+
+        $known = [];
+        foreach ($cameras as $camera) {
+            $shortName = $camera['optionValue'] ?? null;
+            if (is_string($shortName) && $shortName !== '' && strtolower($shortName) !== 'index'
+                && !str_starts_with($shortName, '@') && !is_array($camera['group'] ?? null)) {
+                $known[strtolower($shortName)] = $shortName;
+            }
+        }
+        $viewers = [];
+        foreach (IPS_GetInstanceListByModuleID('{5308D185-A3D2-42D0-B6CE-E9D3080CE184}') as $cameraID) {
+            if (IPS_GetInstance($cameraID)['ConnectionID'] !== $this->InstanceID) {
+                continue;
+            }
+            $config = json_decode(IPS_GetConfiguration($cameraID), true);
+            if (($config['ShowRecentAlerts'] ?? false) !== true || !is_string($config['ShortName'] ?? null)) {
+                continue;
+            }
+            $key = strtolower($config['ShortName']);
+            $variable = @IPS_GetObjectIDByIdent('RecentAlerts', $cameraID);
+            if (isset($known[$key]) && $variable !== false) {
+                $viewers[$key][] = $variable;
+            }
+        }
+
+        $base = $this->GetBaseURL();
+        if ($viewers === [] || $base === null || !IPS_SemaphoreEnter('BlueIris.RecentAlerts.' . $this->InstanceID, 0)) {
+            return;
+        }
+
+        try {
+            if ($now - (int) $this->GetBuffer('RecentAlertsPoll') < 60) {
+                return;
+            }
+            $this->SetBuffer('RecentAlertsPoll', (string) $now);
+            $start = $now - RecentAlerts::LOOKBACK;
+            $camera = count($viewers) === 1 ? $known[array_key_first($viewers)] : 'index';
+            $list = $this->ReadRecentAlertList($camera, $start, $now, $session);
+            if ($list === null) {
+                return;
+            }
+
+            $deadline = microtime(true) + 6;
+            $snapshots = [];
+            $previous = json_decode($this->GetBuffer('RecentAlertSnapshots'), true) ?? [];
+            $selected = RecentAlerts::select($list, array_keys($viewers), $start, $now);
+            foreach ($selected as $key => $alerts) {
+                if ($camera === 'index' && count($list) >= 2048 && count($alerts) < RecentAlerts::MAX_PER_CAMERA) {
+                    // A busy camera can fill the server's combined list before quieter cameras appear.
+                    $ownAlerts = microtime(true) < $deadline ? $this->ReadRecentAlertList($known[$key], $start, $now, $session) : null;
+                    if ($ownAlerts === null) {
+                        continue;
                     }
+                    $alerts = RecentAlerts::select($ownAlerts, [$key], $start, $now)[$key];
                 }
-            } elseif (is_object($Data)) {
-                foreach ($Data as $Key => $DebugData) {
-                    $this->SendDebug($Message . '->' . $Key, $DebugData, 0);
+                $signature = hash('sha256', json_encode([$base, $viewers[$key], $alerts], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+                if (($previous[$key] ?? null) === $signature && !in_array('', array_map('GetValue', $viewers[$key]), true)) {
+                    $snapshots[$key] = $signature;
+                    continue;
                 }
-            } elseif (is_bool($Data)) {
-                parent::SendDebug($Message, ($Data ? 'TRUE' : 'FALSE'), 0);
+                $complete = true;
+                foreach ($alerts as &$alert) {
+                    $alert['link'] = $alert['record'] === null ? '' : $base . '/ui3.htm?rec=' . $alert['record'];
+                    $alert['preview'] = '';
+                    if ($alert['path'] !== null) {
+                        $remaining = (int) (($deadline - microtime(true)) * 1000);
+                        if ($remaining > 0) {
+                            $url = $base . '/alerts/' . rawurlencode($alert['path']);
+                            $alert['preview'] = base64_encode($this->ReadJpeg($url, $session, min(1500, $remaining), 65536));
+                        }
+                        $complete = $complete && $alert['preview'] !== '';
+                    }
+                    unset($alert['path'], $alert['record']);
+                }
+                unset($alert);
+                $this->SendDataToChildren(DataMessage::encode(DataMessage::CAMERA_UPDATE, [
+                    'cmd' => 'RecentAlerts', 'sname' => $known[$key], 'payload' => $alerts
+                ]));
+                if ($complete) {
+                    $snapshots[$key] = $signature;
+                }
+            }
+            $this->SetBuffer('RecentAlertSnapshots', json_encode($snapshots, JSON_THROW_ON_ERROR));
+        } finally {
+            IPS_SemaphoreLeave('BlueIris.RecentAlerts.' . $this->InstanceID);
+        }
+    }
+
+    private function ReadRecentAlertList(string $camera, int $start, int $end, string $session): ?array
+    {
+        $body = $this->Request('alertlist', [
+            'camera' => $camera, 'startdate' => $start, 'enddate' => $end, 'reset' => false
+        ], $session, false)['body'] ?? null;
+        $list = $body['data'] ?? null;
+        return ($body['result'] ?? null) === 'success' && is_array($list) && array_is_list($list) ? $list : null;
+    }
+
+    private function ReadSnapshot($camera): string
+    {
+        if (!is_string($camera) || in_array($camera, ['', '.', '..'], true)
+            || strcasecmp($camera, 'index') === 0 || str_starts_with($camera, '@')) {
+            return '';
+        }
+        $session = $this->Login();
+        $base = $this->GetBaseURL();
+        if ($session === 'ERROR' || $base === null || $this->FindSingleCamera($session, $camera) === null) {
+            return '';
+        }
+
+        $timeout = max(1, $this->ReadPropertyInteger('Timeout')) * 1000;
+        $url = $base . '/image/' . rawurlencode($camera) . '?cache=1';
+        $image = $this->ReadJpeg($url, $session, $timeout, self::MAX_SNAPSHOT_BYTES);
+        return str_ends_with($image, "\xFF\xD9") ? base64_encode($image) : '';
+    }
+
+    private function ReadJpeg(string $url, string $session, int $timeout, int $maxBytes): string
+    {
+        $curl = curl_init($url);
+        if ($curl === false) {
+            return '';
+        }
+        $image = '';
+        curl_setopt_array($curl, [
+            CURLOPT_COOKIE            => 'PHPSESSID=' . $session,
+            CURLOPT_CONNECTTIMEOUT_MS => $timeout,
+            CURLOPT_TIMEOUT_MS        => $timeout,
+            CURLOPT_FOLLOWLOCATION    => false,
+            CURLOPT_SSL_VERIFYPEER    => true,
+            CURLOPT_SSL_VERIFYHOST    => 2,
+            CURLOPT_HTTPHEADER        => ['Accept: image/jpeg'],
+            CURLOPT_WRITEFUNCTION     => static function ($handle, string $part) use (&$image, $maxBytes): int
+            {
+                if (strlen($image) + strlen($part) > $maxBytes) {
+                    return 0;
+                }
+                $image .= $part;
+                return strlen($part);
+            }
+        ]);
+        if (!TlsTrust::configure($curl, $this->GetTlsCertificate()) || curl_exec($curl) === false
+            || curl_getinfo($curl, CURLINFO_HTTP_CODE) !== 200
+            || (@getimagesizefromstring($image)[2] ?? null) !== IMAGETYPE_JPEG) {
+            return '';
+        }
+        return $image;
+    }
+
+    private function ReadCameraList(string $session): ?array
+    {
+        $response = $this->Request('camlist', [], $session);
+        if (($response['body']['result'] ?? null) === 'success' && is_array($response['body']['data'] ?? null)) {
+            return $response['body']['data'];
+        }
+
+        if ($response !== null) {
+            $this->Fail(203, 'Blue Iris hat keine gültige Kameraliste geliefert.');
+        }
+        return null;
+    }
+
+    private function ChangeCameraControl(array $data): array
+    {
+        $camera = $data['camera'] ?? null;
+        $timedPause = ($data['pause'] ?? null) === true;
+        $manualRecording = $data['manualRecording'] ?? null;
+        $failed = ['confirmed' => false];
+        if (!is_string($camera) || $camera === '' || strcasecmp($camera, 'index') === 0 || str_starts_with($camera, '@')
+            || $timedPause === is_bool($manualRecording)) {
+            return $failed;
+        }
+
+        $lock = 'BlueIris.CameraControl.' . $this->InstanceID . '.' . strtolower($camera);
+        if (!IPS_SemaphoreEnter($lock, 1000)) {
+            return $failed;
+        }
+
+        try {
+            $session = $this->Login();
+            $before = $session !== 'ERROR' ? $this->ReadCameraControlState($session, $camera) : null;
+            if ($before === null) {
+                return $failed;
+            }
+
+            if ($timedPause) {
+                if ($before['pause'] === null) {
+                    return $failed;
+                }
+                if ($before['pause'] !== 0) {
+                    return $failed + ['alreadyPaused' => true, 'state' => $before];
+                }
+                // Blue Iris code 10 adds 15 minutes to its timer. Send it only for an unpaused camera.
+                $parameters = ['pause' => 10];
             } else {
-                if (IPS_GetKernelRunlevel() == KR_READY) {
-                    parent::SendDebug($Message, (string) $Data, $Format);
-                } else {
-                    $this->LogMessage($Message . ':' . (string) $Data, KL_DEBUG);
+                if ($before['isManRec'] === null) {
+                    return $failed;
+                }
+                if ($before['isManRec'] === $manualRecording) {
+                    return ['confirmed' => true, 'state' => $before];
+                }
+                $parameters = ['manrec' => $manualRecording];
+            }
+
+            // Read back even after a lost response. Repeating the additive pause could extend it.
+            $this->Request('camconfig', ['camera' => $camera] + $parameters, $session);
+            $after = $this->ReadCameraControlState($session, $camera);
+            if ($after === null) {
+                return $failed;
+            }
+            $confirmed = $timedPause
+                ? ($after['pause'] ?? 0) > 0 && $after['pause'] <= 900
+                : $after['isManRec'] === $manualRecording;
+            return ['confirmed' => $confirmed, 'state' => $after];
+        } finally {
+            IPS_SemaphoreLeave($lock);
+        }
+    }
+
+    private function FindSingleCamera(string $session, string $shortName): ?array
+    {
+        foreach ($this->ReadCameraList($session) ?? [] as $camera) {
+            if (($camera['optionValue'] ?? null) === $shortName) {
+                return is_array($camera['group'] ?? null) ? null : $camera;
+            }
+        }
+        return null;
+    }
+
+    private function ReadCameraControlState(string $session, string $shortName): ?array
+    {
+        $camera = $this->FindSingleCamera($session, $shortName);
+        if (!in_array($camera['admin'] ?? null, [true, 1, '1'], true)) {
+            return null;
+        }
+
+        $pause = $camera['pause'] ?? null;
+        $pause = is_int($pause) || is_string($pause)
+            ? filter_var($pause, FILTER_VALIDATE_INT, ['options' => ['min_range' => -1], 'flags' => FILTER_NULL_ON_FAILURE])
+            : null;
+        $manual = $camera['isManRec'] ?? null;
+        return [
+            'pause'    => $pause,
+            'isPaused' => $pause === null ? null : $pause !== 0,
+            'isManRec' => in_array($manual, [true, false, 0, 1, '0', '1'], true) ? (bool) $manual : null
+        ];
+    }
+
+    private function Authenticate(string $session): ?array
+    {
+        $username = $this->ReadPropertyString('Username');
+        $password = $this->ReadPropertyString('Password');
+
+        // Preserve the authentication behavior of existing installations.
+        $credentials = preg_replace('/[^A-Za-z0-9. :-]/', '', "$username:$session:$password");
+        $response = $this->Request('login', ['response' => md5($credentials)], $session);
+        return $response['body'] ?? null;
+    }
+
+    private function SaveSession(array $response): string
+    {
+        $session = $response['session'] ?? null;
+        if (!is_string($session) || $session === '') {
+            $this->SetBuffer('BlueIrisSession', '');
+            $this->Fail(203, 'Die Anmeldung lieferte keine gültige Sitzungskennung.');
+            return 'ERROR';
+        }
+
+        $this->SetBuffer('BlueIrisSession', $session);
+        $profiles = $response['data']['profiles'] ?? null;
+        $names = [];
+        if (is_array($profiles)) {
+            foreach (range(0, 7) as $profile) {
+                $name = $profiles[$profile] ?? null;
+                if (is_string($name) && trim($name) !== '') {
+                    $names[$profile] = trim($name);
                 }
             }
         }
-        protected function SetBuffer($Name, $Daten)
-        {
-            parent::SetBuffer($Name, serialize($Daten));
+        $this->SetBuffer('ProfileNames', json_encode($names, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        $this->SetBuffer('ProfileAdmin', ($response['data']['admin'] ?? false) === true ? '1' : '0');
+        $this->SetStatus(102);
+        return $session;
+    }
+
+    private function SendCommand(string $command, array $data): string
+    {
+        $session = $this->Login();
+        if ($session === 'ERROR') {
+            return '{}';
         }
-        protected function GetBuffer($Name)
-        {
-            return unserialize(parent::GetBuffer($Name));
+
+        $body = $this->Request($command, $data, $session)['body'] ?? null;
+        if (($body['result'] ?? null) !== 'success') {
+            return '{}';
+        }
+
+        if ($command === 'ptz' || $command === 'trigger') {
+            return 'success';
+        }
+
+        return array_key_exists('data', $body) ? json_encode($body['data'], JSON_THROW_ON_ERROR) : '{}';
+    }
+
+    private function GetBaseURL(): ?string
+    {
+        $protocol = $this->ReadPropertyString('Protocol');
+        $port = $this->ReadPropertyInteger('Port');
+        if (!in_array($protocol, ['http', 'https'], true) || $port < 1 || $port > 65535) {
+            $this->Fail(201, 'Protokoll oder Port ist ungültig.');
+            return null;
+        }
+
+        $host = trim($this->ReadPropertyString('IPAddress'));
+        if ($host === '' || trim($this->ReadPropertyString('Username')) === '') {
+            $this->SetStatus(104);
+            return null;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            $host = '[' . $host . ']';
+        }
+
+        return $protocol . '://' . $host . ':' . $port;
+    }
+
+    private function Request(string $command, array $data = [], ?string $session = null, bool $reportFailure = true): ?array
+    {
+        $request = ['cmd' => $command];
+        if ($session !== null) {
+            $request['session'] = $session;
+        }
+        unset($data['session']);
+
+        if (!function_exists('curl_init')) {
+            $this->Fail(203, 'Die PHP-Erweiterung cURL ist nicht verfügbar.');
+            return null;
+        }
+
+        $baseURL = $this->GetBaseURL();
+        if ($baseURL === null) {
+            return null;
+        }
+
+        $timeout = max(1, $this->ReadPropertyInteger('Timeout'));
+        $curl = curl_init($baseURL . '/json');
+        if ($curl === false) {
+            $this->Fail(203, 'Die Blue-Iris-Verbindung konnte nicht initialisiert werden.');
+            return null;
+        }
+
+        $options = [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => json_encode($request + $data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => $timeout,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json']
+        ];
+        if ($session !== null) {
+            $options[CURLOPT_COOKIE] = 'PHPSESSID=' . $session;
+        }
+        curl_setopt_array($curl, $options);
+        if (!TlsTrust::configure($curl, $this->GetTlsCertificate())) {
+            if ($reportFailure) {
+                $this->Fail(206, 'Das hinterlegte PEM-Zertifikat konnte nicht für die HTTPS-Verbindung aktiviert werden.');
+            }
+            return null;
+        }
+
+        $raw = curl_exec($curl);
+        if ($raw === false) {
+            if (!$reportFailure) {
+                return null;
+            }
+            $transportError = curl_errno($curl);
+            if (in_array($transportError, [CURLE_SSL_CACERT, CURLE_SSL_CACERT_BADFILE, CURLE_SSL_CERTPROBLEM], true)) {
+                $this->Fail(206, 'Das HTTPS-Zertifikat von Blue Iris konnte nicht geprüft werden.');
+            } elseif ($transportError === CURLE_SSL_CONNECT_ERROR) {
+                $this->Fail(206, 'Die TLS-Verbindung zu Blue Iris konnte nicht aufgebaut werden.');
+            } else {
+                $this->Fail(in_array($transportError, [CURLE_OPERATION_TIMEDOUT, CURLE_COULDNT_CONNECT], true) ? 204 : 203, 'Blue Iris ist nicht erreichbar.');
+            }
+            return null;
+        }
+
+        $httpStatus = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        if ($httpStatus < 200 || $httpStatus >= 300) {
+            if ($reportFailure) {
+                $this->Fail(in_array($httpStatus, [401, 403], true) ? 205 : 203, 'Blue Iris meldet HTTP-Status ' . $httpStatus . '.');
+            }
+            return null;
+        }
+
+        $body = json_decode($raw, true);
+        if (!is_array($body) || !in_array($body['result'] ?? null, ['success', 'fail'], true)) {
+            if ($reportFailure) {
+                $this->Fail(203, 'Blue Iris hat keine gültige JSON-Antwort geliefert.');
+            }
+            return null;
+        }
+
+        return ['raw' => $raw, 'body' => $body];
+    }
+
+    private function GetTlsCertificate(): string
+    {
+        return $this->ReadPropertyString('Protocol') === 'https' ? trim($this->ReadPropertyString('TlsCertificate')) : '';
+    }
+
+    private function Fail(int $status, string $message): void
+    {
+        $this->SetStatus($status);
+        if ($this->ReadPropertyBoolean('Debug')) {
+            $this->SendDebug('BlueIris Gateway', $message, 0);
         }
     }
+}
