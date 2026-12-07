@@ -5,7 +5,7 @@
 [![Lizenz](https://img.shields.io/badge/License-GPL--3.0-brightgreen.svg)](LICENSE)
 [![Check Style](https://github.com/Burki24/BlueIris/actions/workflows/style.yml/badge.svg?branch=dev)](https://github.com/Burki24/BlueIris/actions/workflows/style.yml?query=branch%3Adev)
 [![Tests](https://github.com/Burki24/BlueIris/actions/workflows/tests.yml/badge.svg?branch=dev)](https://github.com/Burki24/BlueIris/actions/workflows/tests.yml?query=branch%3Adev)
-[![Modulversion](https://img.shields.io/badge/Modul%20Version-3.0-blue.svg)](library.json)
+[![Modulversion](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FBurki24%2FBlueIris%2Frefs%2Fheads%2Fdev%2Flibrary.json&query=%24.version&label=Modulversion&color=blue)](https://github.com/Burki24/BlueIris/blob/dev/library.json)
 
 Die Bibliothek verbindet IP-Symcon mit dem Blue-Iris-Server. Sie erkennt Kameras, zeigt Kamera- und Serverstatus an und ermöglicht Kamerasteuerung und MJPEG-Streams.
 

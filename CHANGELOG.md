@@ -1,6 +1,6 @@
 # Unveröffentlicht
 
-Für das Update von `2.0.2.0` auf `3.0.0.0` ist mindestens Symcon 9.0 erforderlich. Ein bestehendes HTTP-Gateway kann beim Modulupdate auf HTTP bleiben.
+Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 9.0 erforderlich. Ein bestehendes HTTP-Gateway kann beim Modulupdate auf HTTP bleiben.
 
 **Achtung bei der Umstellung auf HTTPS:** **Stream-Adresse aktualisieren** verwendet die vorhandenen Medien-IDs. Wenn IPSView bisher auf das Medium `Stream` verweist, wähle dort für die betroffenen Einzelkameras und Sammelansichten einmalig `MJPEG` aus. Die Symcon-Kachel verwendet für RTSPS weiterhin `Stream`. [Medienmigration](SymconBlueIrisCam/README.md#4-hinweise-zur-verwendung)
 
