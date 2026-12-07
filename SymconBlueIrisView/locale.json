@@ -32,6 +32,7 @@
             "Stop live view": "Livebild stoppen",
             "Open native stream": "Nativen Stream öffnen",
             "Opening live view…": "Livebild wird geöffnet …",
+            "Waiting for the previous stream to finish…": "Vorheriger Stream wird beendet …",
             "No compatible live stream is configured.": "Kein kompatibles Stream-Medium eingerichtet.",
             "Live stream could not be opened.": "Das Livebild konnte nicht geöffnet werden.",
             "The selected camera is unavailable.": "Die gewählte Kamera ist nicht verfügbar.",

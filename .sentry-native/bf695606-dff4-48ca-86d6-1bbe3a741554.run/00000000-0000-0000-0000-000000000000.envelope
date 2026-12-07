@@ -1,0 +1,3 @@
+{"dsn":"https://0b01de38e6e6971f3de911e294cfda29@o4508960591773696.ingest.de.sentry.io/4508960593674320"}
+{"type":"session","length":244}
+{"init":true,"sid":"b6bc39ea-4298-4481-d340-48dc8e6703e2","status":"crashed","did":"IPSView-K5EE-79WM","errors":1,"started":"2026-12-07T05:53:24.211835Z","duration":47.503886,"attrs":{"release":"ipsview@6.5.21+6521","environment":"production"}}

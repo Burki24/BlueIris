@@ -20,6 +20,7 @@ Für das Update von `2.0.2.0` auf `3.0.0.0` ist mindestens Symcon 9.0 erforderli
 
 ## Fixes
 
+- Beim Wechsel zwischen Einzelkamera und Sammelstream wartet die Blue-Iris-Ansicht nach dem Schließen des Livebilds kurz auf die Freigabe der bisherigen Verbindung durch den Symcon-Medienproxy.
 - Kameravariablen behalten ihre eingestellte Sichtbarkeit auch beim erneuten Übernehmen der Konfiguration.
 - Neue Gateways warten auf die Serveradresse und den Benutzernamen. Die Verbindung wird nach erfolgreicher Blue-Iris-Anmeldung als hergestellt angezeigt.
 - Fehlermeldungen beim Aktualisieren der Stream-Adresse und beim Abrufen eines Standbilds folgen der Sprache der Symcon-Konsole.

@@ -4,12 +4,15 @@ const config = window.SYMC_VISUALIZATION;
 const t = key => config.translations?.[key] ?? key;
 const byId = id => document.getElementById(id);
 const picture = byId('stream');
+// The Symcon media proxy keeps the upstream open briefly after the image is detached.
+const proxyReleaseDelay = 4000;
 const pending = new Map();
 const requestScope = Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-');
 let requestNumber = 0;
 let selected = 0;
 let selectionRevision = 0;
 let streamRequest = 0;
+let proxyReleaseAt = 0;
 let streaming = false;
 let latestState;
 let currentAlerts = '';
@@ -221,7 +224,10 @@ function renderAlerts(html) {
 function stopStream() {
     streamRequest++;
     streaming = false;
-    picture.removeAttribute('src');
+    if (picture.hasAttribute('src')) {
+        picture.removeAttribute('src');
+        proxyReleaseAt = performance.now() + proxyReleaseDelay;
+    }
     picture.hidden = true;
     byId('play').hidden = !latestState?.detail?.live;
     byId('stop').hidden = true;
@@ -240,8 +246,14 @@ async function playStream() {
     streaming = true;
     byId('play').hidden = true;
     byId('stop').hidden = false;
-    message.textContent = t('Opening live view…');
     try {
+        const remaining = proxyReleaseAt - performance.now();
+        if (remaining > 0) {
+            message.textContent = t('Waiting for the previous stream to finish…');
+            await new Promise(resolve => setTimeout(resolve, remaining));
+        }
+        if (disposed || document.hidden || request !== streamRequest || camera !== selected) return;
+        message.textContent = t('Opening live view…');
         const result = await send('stream', camera);
         if (disposed || document.hidden || request !== streamRequest || camera !== selected) return;
         if (!/^\/proxy\/\d+\?authorization=[A-Za-z0-9%]+$/.test(result.stream ?? '')) {
