@@ -1,0 +1,34 @@
+{
+    "elements": [
+        {
+            "type": "SelectInstance",
+            "name": "System",
+            "caption": "Blue Iris system",
+            "validModules": [
+                "{CDFC7E83-C425-E923-9B6F-ECB22F3DFCC9}"
+            ]
+        },
+        {
+            "type": "CheckBox",
+            "name": "EnableControls",
+            "caption": "Allow camera and profile controls in this view"
+        },
+        {
+            "type": "Label",
+            "caption": "Configure optional IPSView HTML output."
+        }
+    ],
+    "actions": [],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Active"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Select a system instance with a connected Blue Iris gateway."
+        }
+    ]
+}

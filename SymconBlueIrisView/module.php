@@ -1,0 +1,330 @@
+<?php
+
+declare(strict_types=1);
+
+use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+use Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
+
+if (!trait_exists(IPSViewHTMLPageHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
+}
+require_once __DIR__ . '/../libs/helper/ResponsiveVisualizationHelper.php';
+
+class BlueIrisView extends IPSModuleStrict
+{
+    use IPSViewHTMLPageHelper;
+    use ResponsiveVisualizationHelper;
+
+    private const SYSTEM = '{CDFC7E83-C425-E923-9B6F-ECB22F3DFCC9}';
+    private const GATEWAY = '{E138AFDC-D1E0-B462-A5E5-AF24F57D4686}';
+    private const CAMERA = '{5308D185-A3D2-42D0-B6CE-E9D3080CE184}';
+    private const STREAM_LIFETIME = 90;
+
+    public function Create(): void
+    {
+        parent::Create();
+        $this->RegisterPropertyInteger('System', 0);
+        $this->RegisterPropertyBoolean('EnableControls', false);
+        $this->RegisterIPSViewHTMLPageProperties();
+        $this->RegisterAttributeString('ViewKey', '');
+        $this->SetVisualizationType(1);
+    }
+
+    public function ApplyChanges(): void
+    {
+        parent::ApplyChanges();
+        $system = $this->ReadPropertyInteger('System');
+        foreach ($this->GetReferenceList() as $reference) {
+            if ($reference !== $system) {
+                $this->UnregisterReference($reference);
+            }
+        }
+        if ($this->IsModule($system, self::SYSTEM)) {
+            $this->RegisterReference($system);
+        }
+        $this->SetStatus($this->Gateway($system) > 0 ? 102 : 104);
+
+        if (!$this->IsIPSViewHTMLPageEnabled()) {
+            if (method_exists($this, 'UnregisterHook')) {
+                $this->UnregisterHook($this->Hook());
+            }
+            if ($this->ReadAttributeString('ViewKey') !== '') {
+                $this->WriteAttributeString('ViewKey', '');
+            }
+            return;
+        }
+
+        if ($this->ReadAttributeString('ViewKey') === '') {
+            $this->WriteAttributeString('ViewKey', bin2hex(random_bytes(32)));
+        }
+        $this->RegisterHook($this->Hook());
+        $this->MaintainIPSViewHTMLVariable('IPSViewPage', $this->Translate('Blue Iris view'), 0, '', false);
+        $html = $this->GetIPSViewHTML();
+        if ($html !== '') {
+            $this->UpdateIPSViewHTMLVariable('IPSViewPage', $html);
+        }
+    }
+
+    public function GetConfigurationForm(): string
+    {
+        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true, 32, JSON_THROW_ON_ERROR);
+        $this->InsertIPSViewHTMLPageFormItems($form['elements'], $this->Translate('Creates a WebContent variable for the IPSView HTML box.'));
+        return json_encode($form, JSON_THROW_ON_ERROR);
+    }
+
+    public function GetVisualizationTile(): string
+    {
+        return $this->Render(false);
+    }
+
+    public function GetIPSViewHTML(): string
+    {
+        return $this->IsIPSViewHTMLPageEnabled() ? $this->Render(true) : '';
+    }
+
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        if ($this->HandleIPSViewHTMLPageAction($Ident, $Value)) {
+            return;
+        }
+        if ($Ident !== 'BlueIrisView' || !is_string($Value) || strlen($Value) > 2048) {
+            throw new InvalidArgumentException($this->Translate('Unknown view action.'));
+        }
+        $request = json_decode($Value, true, 12, JSON_THROW_ON_ERROR);
+        $response = $this->Dispatch(is_array($request) ? $request : [], false);
+        $this->UpdateVisualizationValue(json_encode($response, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    protected function VisualizationAssetDirectory(): string
+    {
+        return __DIR__ . '/visualization';
+    }
+
+    protected function ProcessHookData(): void
+    {
+        // IPSView HTML boxes can have an opaque origin. Access is gated by this
+        // view's random key and does not rely on any client cookies.
+        header('Access-Control-Allow-Origin: *');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: application/json; charset=utf-8');
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            return;
+        }
+        $key = $_POST['token'] ?? null;
+        $stored = $this->ReadAttributeString('ViewKey');
+        if (!$this->IsIPSViewHTMLPageEnabled() || $stored === '' || !is_string($key) || !hash_equals($stored, $key)) {
+            http_response_code(403);
+            return;
+        }
+        $payload = $_POST['request'] ?? null;
+        if (!is_string($payload) || strlen($payload) > 2048) {
+            http_response_code(400);
+            return;
+        }
+        $request = json_decode($payload, true, 12);
+        echo json_encode($this->Dispatch(is_array($request) ? $request : [], true), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    protected function ReadStreamMedia(int $id): array
+    {
+        return IPS_GetMedia($id);
+    }
+
+    private function Render(bool $ipsView): string
+    {
+        $layout = $this->ResponsiveVisualizationLayoutOptions(!$ipsView);
+        return $this->RenderVisualizationHTMLPage($ipsView, [
+            'title'               => $this->Translate('Blue Iris view'),
+            'visualizationTheme'  => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris'),
+            'ipsViewStyle'        => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris'),
+            'runtime'             => $ipsView ? ['endpoint' => '/hook/' . $this->Hook(), 'token' => $this->ReadAttributeString('ViewKey')] : null,
+            'translations'        => $this->IPSViewTranslationsFromLocale(),
+            'options'             => $layout,
+            'replacements'        => ['{{ORIGIN_SCRIPT}}' => $this->VisualizationHTTPOriginScript()]
+        ]);
+    }
+
+    private function Hook(): string
+    {
+        return 'blueiris-view-' . $this->InstanceID;
+    }
+
+    private function Dispatch(array $request, bool $ipsView): array
+    {
+        $response = ['request' => is_string($request['request'] ?? null) ? $request['request'] : ''];
+        $operation = $request['operation'] ?? '';
+        $camera = is_int($request['camera'] ?? null) ? $request['camera'] : 0;
+        $system = $this->ReadPropertyInteger('System');
+        $gateway = $this->Gateway($system);
+        if ($operation === 'status') {
+            return $response + ['state' => $this->State($system, $gateway, $camera, $ipsView)];
+        }
+        if ($gateway === 0) {
+            return $response + ['error' => 'Select a system instance with a connected Blue Iris gateway.'];
+        }
+        try {
+            if ($operation === 'stream') {
+                $media = $this->StreamMedia($camera, $gateway, false);
+                if ($media === 0 || !function_exists('IPS_CreateTemporaryMediaStreamToken')) {
+                    return $response + ['error' => 'No compatible live stream is configured.'];
+                }
+                $token = IPS_CreateTemporaryMediaStreamToken($media, self::STREAM_LIFETIME);
+                if ($token === '') {
+                    return $response + ['error' => 'Live stream could not be opened.'];
+                }
+                return $response + ['stream' => '/proxy/' . $media . '?authorization=' . rawurlencode(base64_encode('token:' . $token))];
+            }
+            if ($this->RunControl($operation, $system, $gateway, $camera, $request['value'] ?? null)) {
+                return $response + ['state' => $this->State($system, $gateway, $camera, $ipsView), 'notice' => 'Command confirmed.'];
+            }
+        } catch (Throwable) {
+            return $response + ['error' => 'Blue Iris did not confirm the command.'];
+        }
+        return $response + ['error' => 'This control is unavailable.'];
+    }
+
+    private function Gateway(int $system): int
+    {
+        if (!$this->IsModule($system, self::SYSTEM)) {
+            return 0;
+        }
+        $gateway = IPS_GetInstance($system)['ConnectionID'];
+        return $this->IsModule($gateway, self::GATEWAY) ? $gateway : 0;
+    }
+
+    private function IsModule(int $id, string $module): bool
+    {
+        return $id > 0 && IPS_InstanceExists($id) && IPS_GetInstance($id)['ModuleInfo']['ModuleID'] === $module;
+    }
+
+    private function CameraKind(int $id, int $gateway): string
+    {
+        if ($gateway === 0 || !$this->IsModule($id, self::CAMERA) || IPS_GetInstance($id)['ConnectionID'] !== $gateway) {
+            return '';
+        }
+        $short = strtolower(trim(IPS_GetProperty($id, 'ShortName')));
+        if ($short === 'index') {
+            return 'all';
+        }
+        return $short === '' || str_starts_with($short, '@') ? '' : 'camera';
+    }
+
+    private function State(int $system, int $gateway, int $selected, bool $ipsView): array
+    {
+        if ($gateway === 0) {
+            return ['ready' => false];
+        }
+        $cameras = [];
+        $all = 0;
+        foreach (IPS_GetInstanceListByModuleID(self::CAMERA) as $id) {
+            $kind = $this->CameraKind($id, $gateway);
+            if ($kind === 'all') {
+                if ($all === 0 || ($this->StreamMedia($all, $gateway, false) === 0 && $this->StreamMedia($id, $gateway, false) > 0)) {
+                    $all = $id;
+                }
+            } elseif ($kind === 'camera') {
+                $cameras[] = [
+                    'id'   => $id,
+                    'name' => IPS_GetName($id),
+                    'loss' => $this->Value($id, 'isNoSignal'),
+                    'on'   => $this->Value($id, 'isOnline')
+                ];
+            }
+        }
+        usort($cameras, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: $a['id'] <=> $b['id']);
+        $controls = $this->ReadPropertyBoolean('EnableControls');
+        $profileEnabled = $controls && IPS_GetProperty($system, 'EnableProfileControl');
+        $profile = $this->Value($system, 'Profile');
+        $profiles = $profileEnabled ? SymconBlueIrisSystem_GetProfileNames($system) : [];
+        $state = [
+            'ready'       => true,
+            'connected'   => IPS_GetInstance($gateway)['InstanceStatus'] === 102,
+            'label'       => IPS_GetName($system),
+            'last'        => $this->Value($system, 'LastSuccessfulConnection'),
+            'noSignal'    => $this->Value($system, 'CamerasWithoutSignal'),
+            'warnings'    => $this->Value($system, 'Warnings'),
+            'storage'     => $this->Value($system, 'StorageStatus'),
+            'profile'     => $profile,
+            'profileName' => $this->Value($system, 'ProfileName'),
+            'profileMode' => $this->Value($system, 'ProfileMode'),
+            'profiles'    => $profiles,
+            'all'         => $all,
+            'cameras'     => $cameras,
+            'detail'      => null
+        ];
+        $kind = $this->CameraKind($selected, $gateway);
+        if ($kind !== '') {
+            $individual = $kind === 'camera';
+            $state['detail'] = [
+                'id'          => $selected,
+                'group'       => !$individual,
+                'name'        => IPS_GetName($selected),
+                'live'        => $this->StreamMedia($selected, $gateway, false) > 0,
+                'native'      => $ipsView ? 0 : $this->StreamMedia($selected, $gateway, true),
+                'paused'      => $individual ? $this->Value($selected, 'isPaused') : null,
+                'recording'   => $individual ? $this->Value($selected, 'isRecording') : null,
+                'manual'      => $individual ? $this->Value($selected, 'isManRec') : null,
+                'control'     => $individual && $controls && IPS_GetProperty($selected, 'EnableCameraControl'),
+                'snapshot'    => $individual && $controls,
+                'alerts'      => $individual && IPS_GetProperty($selected, 'ShowRecentAlerts') ? (string) $this->Value($selected, 'RecentAlerts') : ''
+            ];
+        }
+        return $state;
+    }
+
+    private function Value(int $parent, string $ident): mixed
+    {
+        $id = @IPS_GetObjectIDByIdent($ident, $parent);
+        return $id && IPS_VariableExists($id) ? GetValue($id) : null;
+    }
+
+    private function StreamMedia(int $camera, int $gateway, bool $native): int
+    {
+        if ($this->CameraKind($camera, $gateway) === '') {
+            return 0;
+        }
+        foreach ($native ? ['Stream'] : ['MJPEG', 'Stream'] as $ident) {
+            $id = @IPS_GetObjectIDByIdent($ident, $camera);
+            if (!$id || !IPS_MediaExists($id)) {
+                continue;
+            }
+            $media = $this->ReadStreamMedia($id);
+            $protocol = strtolower((string) parse_url($media['MediaFile'] ?? '', PHP_URL_SCHEME));
+            if (($media['MediaType'] ?? 0) === 3 && in_array($protocol, $native ? ['rtsp', 'rtsps'] : ['http', 'https'], true)) {
+                return $id;
+            }
+        }
+        return 0;
+    }
+
+    private function RunControl(mixed $action, int $system, int $gateway, int $camera, mixed $value): bool
+    {
+        if (!$this->ReadPropertyBoolean('EnableControls')) {
+            return false;
+        }
+        if ($action === 'profile' && is_array($value)
+            && is_int($value['mode'] ?? null) && in_array($value['mode'], [0, 1, 2], true)
+            && is_int($value['profile'] ?? null) && $value['profile'] >= -1 && $value['profile'] <= 7
+            && IPS_GetProperty($system, 'EnableProfileControl')) {
+            return SymconBlueIrisSystem_SetProfileMode($system, $value['mode'], $value['profile']);
+        }
+        if ($this->CameraKind($camera, $gateway) !== 'camera') {
+            return false;
+        }
+        if ($action === 'snapshot') {
+            return SymconBlueIrisCam_RefreshSnapshot($camera);
+        }
+        if (!IPS_GetProperty($camera, 'EnableCameraControl')) {
+            return false;
+        }
+        if ($action === 'pause') {
+            return IPS_RequestAction($camera, 'Pause15Minutes', 1) !== false;
+        }
+        if ($action === 'record' && is_bool($value)) {
+            return IPS_RequestAction($camera, 'isManRec', $value) !== false;
+        }
+        return false;
+    }
+}

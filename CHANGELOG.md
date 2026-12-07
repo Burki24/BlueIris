@@ -6,6 +6,7 @@ Für das Update von `2.0.2.0` auf `3.0.0.0` ist mindestens Symcon 9.0 erforderli
 
 ## Neu
 
+- Die optionale Blue-Iris-Ansicht zeigt Systemstatus, Kameradetails und den Sammelstream **Alle Kameras** in Symcon und IPSView. Je Ansicht läuft nur der ausgewählte Einzel- oder Sammelstream.
 - Die Bibliothek wird im GitHub-Repository [Burki24/BlueIris](https://github.com/Burki24/BlueIris) weitergeführt. Als Autoren sind Swen Babenschneider und Burkhard Kneiseler aufgeführt.
 - Gateway und MJPEG-Stream unterstützen HTTPS mit Zertifikatsprüfung. Ein öffentliches PEM-Zertifikat für die HTTPS-API und die MJPEG-Prüfung lässt sich im Gateway-Formular importieren und mit **Übernehmen** speichern.
 - Einzelkameras und Sammelansichten haben bei HTTPS getrennte Medien für RTSPS in der Symcon-Kachel und HTTPS-MJPEG in IPSView.

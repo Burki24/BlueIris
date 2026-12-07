@@ -1,0 +1,56 @@
+:root {
+    color: var(--content-color, #eaf0f3);
+    background: var(--card-color, #18212a);
+    font: 1rem system-ui, sans-serif;
+    color-scheme: light dark;
+}
+
+body { margin: 0; }
+[hidden] { display: none !important; }
+#blueiris {
+    box-sizing: border-box;
+    max-width: 70rem;
+    margin: auto;
+    padding: var(--symc-responsive-padding, .8rem);
+    padding-top: max(var(--symc-responsive-padding, .8rem), var(--tile-header, 0px));
+    overflow-wrap: anywhere;
+}
+#view-switch, .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+}
+#view-switch { padding-inline-end: var(--tile-action, 0px); }
+button, select {
+    font: inherit;
+    color: inherit;
+    background: var(--card-color, #18212a);
+    border: 1px solid currentColor;
+    border-radius: .45rem;
+    min-height: 2.75rem;
+    max-width: 100%;
+    padding: .35rem .65rem;
+}
+button { cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--accent-color, #59cbe8); font-weight: 700; }
+button:disabled { opacity: .6; cursor: default; }
+h1 { font-size: 1.15rem; }
+h2 { font-size: 1rem; }
+#feedback:empty, #stream-status:empty, #camera-status:empty { display: none; }
+#feedback, #stream-status, #camera-status { margin-block: .6rem; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .35rem .8rem; }
+dt { font-weight: 600; }
+dd { margin: 0; white-space: pre-line; }
+#camera-list { list-style: none; padding: 0; display: grid; gap: .35rem; }
+#camera-list button { width: 100%; text-align: start; }
+#player { margin-block: .5rem; }
+#stream { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: #101418; }
+article { border-top: 1px solid; padding-block: .6rem; }
+article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
+a { color: inherit; }
+@container blueiris (max-width: 330px) {
+    dl { display: block; }
+    dd { margin-block-end: .4rem; }
+    #camera-select { flex-basis: 100%; }
+}

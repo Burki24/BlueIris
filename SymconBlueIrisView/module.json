@@ -1,0 +1,15 @@
+{
+    "id": "{9BF57697-A76D-484C-9727-EECE3860F2AA}",
+    "name": "BlueIrisView",
+    "type": 3,
+    "vendor": "",
+    "aliases": [
+        "Blue Iris View",
+        "Blue Iris Ansicht"
+    ],
+    "url": "https://github.com/Burki24/BlueIris/tree/master/SymconBlueIrisView",
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "BLUEIRISVIEW"
+}

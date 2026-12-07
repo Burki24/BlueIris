@@ -1,0 +1,54 @@
+{
+    "schema": 1,
+    "source_repository": "Burki24/Symcon_ModuleHelper",
+    "helpers": {
+        "IPSViewHTMLPageHelper": {
+            "version": "1.5.6",
+            "sha256": "c5ac1aeaefa3b909ab3bfa07316322e9b3676dfb08a4e3a9adab63e495ba9c6b",
+            "path": "libs/helper/IPSViewHTMLPageHelper.php",
+            "source_sha": "9fb37ee0dff891f25c3b9f6911a808df24a452e2",
+            "assets": [
+                {
+                    "path": "libs/helper/translations/IPSViewHTMLPageHelper.json",
+                    "sha256": "137ca0ac2f11f871953e71c0fecf20bf584f14a5fac26f4633a83b0890f62c9a"
+                }
+            ],
+            "dependencies": [
+                {
+                    "name": "HelperTranslationHelper",
+                    "version": "1.0.2",
+                    "sha256": "7c0184b51923e3f4f78fb150d403ea092b0117b0b01fb5c04fdc4568b269ebdd",
+                    "path": "libs/helper/HelperTranslationHelper.php",
+                    "source_sha": "9fb37ee0dff891f25c3b9f6911a808df24a452e2"
+                },
+                {
+                    "name": "VisualizationAssetHelper",
+                    "version": "1.1.4",
+                    "sha256": "28d2dbdb7c86c45986b78ba391c260510d4f1c6427481298a00cc775983cee47",
+                    "path": "libs/helper/VisualizationAssetHelper.php",
+                    "source_sha": "9fb37ee0dff891f25c3b9f6911a808df24a452e2",
+                    "assets": [
+                        {
+                            "path": "libs/helper/visualization/http-origin.js",
+                            "sha256": "c6c8dd8355b426ddaa38d1789164aac06b4d7d0ccfb8196fcaa88b2ebc2c0456"
+                        },
+                        {
+                            "path": "libs/helper/visualization/interaction.js",
+                            "sha256": "48f9b1cef490201ab8cde9bdc2367c3c897d34e7f4427da114035c1ca62950c2"
+                        },
+                        {
+                            "path": "libs/helper/visualization/interaction.min.js",
+                            "sha256": "282d9c70995471a58aa06670b310a578a2358b19ea22478448c857c2892dcdf2"
+                        }
+                    ]
+                }
+            ]
+        },
+        "ResponsiveVisualizationHelper": {
+            "version": "1.0.4",
+            "sha256": "66fd166b804f255e24be1f5bda0b852228f3cc1e6c45c56729b8a55385a20224",
+            "path": "libs/helper/ResponsiveVisualizationHelper.php",
+            "source_sha": "9fb37ee0dff891f25c3b9f6911a808df24a452e2"
+        }
+    }
+}

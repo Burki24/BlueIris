@@ -39,22 +39,25 @@ $modules = [
         [DataMessage::CAMERA_UPDATE, DataMessage::CONFIGURATOR_UPDATE, DataMessage::SYSTEM_UPDATE],
         [DataMessage::CAMERA_REQUEST, DataMessage::CONFIGURATOR_REQUEST, DataMessage::SYSTEM_REQUEST]],
     'SymconBlueIrisSystem' => ['{CDFC7E83-C425-E923-9B6F-ECB22F3DFCC9}', 'SymconBlueIrisSystem', 3,
-        [DataMessage::SYSTEM_REQUEST], [], [DataMessage::SYSTEM_UPDATE]]
+        [DataMessage::SYSTEM_REQUEST], [], [DataMessage::SYSTEM_UPDATE]],
+    'SymconBlueIrisView' => ['{9BF57697-A76D-484C-9727-EECE3860F2AA}', 'BLUEIRISVIEW', 3, [], [], []]
 ];
 $directories = array_map(static fn (string $file): string => basename(dirname($file)), glob($root . '/*/module.json') ?: []);
 if ($directories !== array_keys($modules)) {
-    throw new RuntimeException('The library must expose its four BlueIris modules.');
+    throw new RuntimeException('The library must expose the expected BlueIris modules.');
 }
 
 foreach ($modules as $folder => [$id, $prefix, $type, $parent, $children, $implemented]) {
     $module = $json($folder . '/module.json');
-    if (($module->id ?? null) !== $id || ($module->name ?? null) !== $prefix || ($module->prefix ?? null) !== $prefix
+    $class = $folder === 'SymconBlueIrisView' ? 'BlueIrisView' : $prefix;
+    $base = $folder === 'SymconBlueIrisView' ? 'IPSModuleStrict' : 'IPSModule';
+    if (($module->id ?? null) !== $id || ($module->name ?? null) !== $class || ($module->prefix ?? null) !== $prefix
         || ($module->type ?? null) !== $type || ($module->parentRequirements ?? null) !== $parent
         || ($module->childRequirements ?? null) !== $children || ($module->implemented ?? null) !== $implemented) {
         throw new RuntimeException($folder . ' has invalid module identity or data flow.');
     }
     $source = $root . '/' . $folder . '/module.php';
-    if (!is_file($source) || !preg_match('/\bclass\s+' . $prefix . '\s+extends\s+IPSModule\b/', file_get_contents($source))
+    if (!is_file($source) || !preg_match('/\bclass\s+' . $class . '\s+extends\s+' . $base . '\b/', file_get_contents($source))
         || !is_file($root . '/' . $folder . '/README.md')) {
         throw new RuntimeException($folder . ' needs its module class and documentation.');
     }

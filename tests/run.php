@@ -49,6 +49,10 @@ IPS_CreateVariableProfile('~Switch', 0);
 IPS_CreateVariableProfile('~Intensity.100', 1);
 IPS_CreateVariableProfile('~UnixTimestamp', 1);
 IPS_CreateVariableProfile('~HTMLBox', 3);
+$openHomeAlarmRepo = getenv('BLUEIRIS_OPENHOMEALARM_REPO');
+if (is_string($openHomeAlarmRepo) && $openHomeAlarmRepo !== '') {
+    IPS\ModuleLoader::loadSingleModule($openHomeAlarmRepo . '/OpenHomeAlarm', '{C5D5848C-2A04-1250-63C6-2FE105C1CA84}');
+}
 IPS\ModuleLoader::loadLibrary($root . '/library.json');
 
 class TimedBlueIrisGateway extends BlueIrisGateway
@@ -79,11 +83,38 @@ class TimedBlueIrisSystem extends SymconBlueIrisSystem
     }
 }
 
+class TestBlueIrisView extends BlueIrisView
+{
+    public array $reply = [];
+
+    protected function getTime(): int
+    {
+        return 0;
+    }
+
+    protected function UpdateVisualizationValue(mixed $Value)
+    {
+        $this->reply = json_decode($Value, true, 32, JSON_THROW_ON_ERROR);
+        return true;
+    }
+
+    protected function RegisterHook(string $HookPath): bool
+    {
+        return true;
+    }
+
+    protected function ReadStreamMedia(int $id): array
+    {
+        return BlueIris\IPS_GetMedia($id);
+    }
+}
+
 // The official stubs require modules under test to supply a clock.
 $moduleRegistry = new ReflectionProperty(IPS\ModuleLoader::class, 'modules');
 $modules = $moduleRegistry->getValue();
 $modules['{E138AFDC-D1E0-B462-A5E5-AF24F57D4686}']['Class'] = TimedBlueIrisGateway::class;
 $modules['{CDFC7E83-C425-E923-9B6F-ECB22F3DFCC9}']['Class'] = TimedBlueIrisSystem::class;
+$modules['{9BF57697-A76D-484C-9727-EECE3860F2AA}']['Class'] = TestBlueIrisView::class;
 $moduleRegistry->setValue(null, $modules);
 
 $fixtureRouter = __DIR__ . '/blue-iris-fixture.php';
@@ -628,9 +659,47 @@ PEM;
         check($translation, $cameraLocale['translations']['de'][$message], "$label has a German translation for its English message");
     }
 
-    $openHomeAlarmRepo = getenv('BLUEIRIS_OPENHOMEALARM_REPO');
+    $view = IPS_CreateInstance('{9BF57697-A76D-484C-9727-EECE3860F2AA}');
+    $viewInterface = IPS\InstanceManager::getInstanceInterface($view);
+    check(104, IPS_GetInstance($view)['InstanceStatus'], 'An optional view starts unconfigured');
+    IPS_SetProperty($view, 'System', $system);
+    IPS_ApplyChanges($view);
+    check(102, IPS_GetInstance($view)['InstanceStatus'], 'A valid system configures the view');
+    check('', $viewInterface->GetIPSViewHTML(), 'IPSView is optional');
+    check(true, str_contains($viewInterface->GetVisualizationTile(), 'SymconHTTPOrigin'), 'The native view contains the shared renderer and origin resolver');
+
+    $viewAsk = static function (string $operation, int $selected = 0, mixed $argument = null) use ($viewInterface): array
+    {
+        $viewInterface->RequestAction('BlueIrisView', json_encode([
+            'request' => 'test-request', 'operation' => $operation, 'camera' => $selected, 'value' => $argument
+        ], JSON_THROW_ON_ERROR));
+        return $viewInterface->reply;
+    };
+    $group = IPS_CreateInstance($cameraModule);
+    IPS_SetProperty($group, 'ShortName', 'Index');
+    IPS_ApplyChanges($group);
+    IPS_DisconnectInstance($group);
+    IPS_ConnectInstance($group, $gateway);
+    $cycled = IPS_CreateInstance($cameraModule);
+    IPS_SetProperty($cycled, 'ShortName', '@Index');
+    IPS_ApplyChanges($cycled);
+    IPS_DisconnectInstance($cycled);
+    IPS_ConnectInstance($cycled, $gateway);
+    $groupMedia = IPS_CreateMedia(3);
+    IPS_SetParent($groupMedia, $group);
+    IPS_SetIdent($groupMedia, 'MJPEG');
+    BlueIris\IPS_SetMediaFile($groupMedia, 'https://fixture.invalid/mjpg/index/video.mjpg?user=private&pw=private', true);
+    $overview = $viewAsk('status')['state'];
+    check($group, $overview['all'], 'Only the actual Index group represents all cameras');
+    check(false, in_array($otherCamera, array_column($overview['cameras'], 'id'), true), 'Foreign cameras are excluded');
+    check(false, in_array($cycled, array_column($overview['cameras'], 'id'), true), 'The cycle group is excluded from individual cameras');
+    check(null, $overview['detail'], 'The overview does not select a stream');
+    check(true, $viewAsk('status', $group)['state']['detail']['live'], 'The group uses its existing HTTPS-MJPEG medium');
+    check('No compatible live stream is configured.', $viewAsk('stream', $otherCamera)['error'], 'Foreign cameras cannot get a stream token');
+    check('This control is unavailable.', $viewAsk('pause', $camera)['error'], 'View controls are opt-in');
+    check(false, str_contains(json_encode($viewAsk('status', $group)), 'fixture.invalid'), 'The view never sends a media URL containing credentials');
+
     if (is_string($openHomeAlarmRepo) && $openHomeAlarmRepo !== '') {
-        IPS\ModuleLoader::loadSingleModule($openHomeAlarmRepo . '/OpenHomeAlarm', '{C5D5848C-2A04-1250-63C6-2FE105C1CA84}');
         require __DIR__ . '/openhomealarm.php';
         checkOpenHomeAlarmIntegration($gatewayModule, $cameraModule);
         echo "OpenHomeAlarm integration checks passed.\n";

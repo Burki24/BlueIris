@@ -127,7 +127,7 @@ class SymconBlueIrisSystem extends IPSModule
         if (!$this->ReadPropertyBoolean('EnableProfileControl')) {
             $form['actions'] = [];
         } else {
-            $names = $this->ProfileNames();
+            $names = $this->GetProfileNames();
             foreach ($form['actions'] as &$action) {
                 if (($action['name'] ?? null) === 'TargetProfile') {
                     foreach ($names as $profile => $name) {
@@ -285,7 +285,7 @@ class SymconBlueIrisSystem extends IPSModule
         }
     }
 
-    private function ProfileNames(): array
+    public function GetProfileNames(): array
     {
         $names = json_decode($this->GetBuffer('ProfileNames'), true) ?? [];
         foreach (range(0, 7) as $profile) {
@@ -313,7 +313,7 @@ class SymconBlueIrisSystem extends IPSModule
         if (is_array($status['profileNames'] ?? null)) {
             $this->SetBuffer('ProfileNames', json_encode($status['profileNames'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
         }
-        $names = $this->ProfileNames();
+        $names = $this->GetProfileNames();
         $this->SetValue('ProfileName', $names[$this->GetValue('Profile')] ?? '');
         $mode = $status['lock'] ?? null;
         if (in_array($mode, [0, 1, 2, '0', '1', '2'], true)) {

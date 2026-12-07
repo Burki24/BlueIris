@@ -33,6 +33,8 @@ Die Änderungen stehen in der [Versionshistorie](CHANGELOG.md).
 - __SymconBlueIrisSystem__ ([Dokumentation](SymconBlueIrisSystem))  
     Liest Informationen des BlueIris Servers aus.
 
+Die optionale [Blue-Iris-Ansicht](SymconBlueIrisView) bündelt Systemstatus, Kameras, Bedienung und den Sammelstream in einer Symcon-Kachel oder in IPSView.
+
 ## 2. Voraussetzungen
 
 - IP-Symcon ab Version 9.0

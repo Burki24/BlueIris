@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="{{HTML_LANGUAGE}}" class="{{HTML_CLASSES}}" style="font-size: {{ROOT_FONT_SIZE}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="{{VIEWPORT_CONTENT}}">
+    <title>{{DOCUMENT_TITLE}}</title>
+    <style>{{VISUALIZATION_THEME}}
+{{MODULE_STYLE}}
+{{IPSVIEW_STYLE}}</style>
+</head>
+<body>
+<main id="blueiris">
+    <nav id="view-switch" data-symc-tile-toolbar aria-label="Blue Iris view">
+        <button id="overview" type="button" aria-pressed="true" data-text="Overview"></button>
+        <button id="all" type="button" aria-pressed="false" data-text="All cameras" hidden></button>
+        <label id="camera-select" hidden><span data-text="Camera"></span> <select id="cameras"></select></label>
+    </nav>
+    <p id="feedback" aria-live="polite"></p>
+    <section id="summary" hidden>
+        <h1 id="system-name"></h1>
+        <dl id="status"></dl>
+        <div id="profile-controls" class="controls" hidden>
+            <label><span data-text="Profile"></span> <select id="profiles"></select></label>
+            <button type="button" id="temporary" data-text="Switch temporarily"></button>
+            <button type="button" id="hold" data-text="Hold profile"></button>
+            <button type="button" id="schedule" data-text="Resume schedule"></button>
+        </div>
+        <ul id="camera-list" aria-label="Cameras"></ul>
+    </section>
+    <section id="details" hidden>
+        <h1 id="camera-name"></h1>
+        <div id="player">
+            <img id="stream" alt="Live view" hidden>
+            <p id="stream-status" aria-live="polite"></p>
+        </div>
+        <div class="controls">
+            <button type="button" id="play" data-text="Start live view" hidden></button>
+            <button type="button" id="stop" data-text="Stop live view" hidden></button>
+            <button type="button" id="native" data-text="Open native stream" hidden></button>
+        </div>
+        <p id="camera-status"></p>
+        <div class="controls">
+            <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
+            <button type="button" id="record" hidden></button>
+            <button type="button" id="snapshot" data-text="Fetch snapshot" hidden></button>
+        </div>
+        <section id="alerts" hidden>
+            <h2 data-text="Recent alerts"></h2>
+            <div id="alert-list"></div>
+        </section>
+    </section>
+</main>
+<script>
+window.SYMC_VISUALIZATION = {{BOOTSTRAP_JSON}};
+{{ORIGIN_SCRIPT}}
+{{MODULE_SCRIPT}}
+</script>
+</body>
+</html>
