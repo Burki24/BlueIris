@@ -1,13 +1,14 @@
 # Unveröffentlicht
 
+Für das Update von `2.0.2.0` auf `3.0.0.0` ist mindestens Symcon 9.0 erforderlich. Ein bestehendes HTTP-Gateway kann beim Modulupdate auf HTTP bleiben.
+
+**Achtung bei der Umstellung auf HTTPS:** **Stream-Adresse aktualisieren** verwendet die vorhandenen Medien-IDs. Wenn IPSView bisher auf das Medium `Stream` verweist, wähle dort für die betroffenen Einzelkameras und Sammelansichten einmalig `MJPEG` aus. Die Symcon-Kachel verwendet für RTSPS weiterhin `Stream`. [Medienmigration](SymconBlueIrisCam/README.md#4-hinweise-zur-verwendung)
+
 ## Neu
 
 - Die Bibliothek wird im GitHub-Repository [Burki24/BlueIris](https://github.com/Burki24/BlueIris) weitergeführt. Als Autoren sind Swen Babenschneider und Burkhard Kneiseler aufgeführt.
-- Diese Bibliotheksversion setzt IP-Symcon 9.0 oder höher voraus. Aktualisiere eine ältere Symcon-Installation vor dem Wechsel auf diesen Stand.
-- Gateway und MJPEG-Stream können über HTTPS mit Zertifikatsprüfung verbunden werden. Vorhandene Stream-Medien lassen sich über ihre bisherige Medien-ID auf die neue Adresse umstellen.
-- Das Gateway kann ein öffentliches PEM-Zertifikat für die HTTPS-API und die Prüfung von MJPEG-Streams verwenden.
-- In der Symcon-Konsole lässt sich eine öffentliche PEM-Zertifikatdatei ins Gateway-Formular laden. Das Gateway verwendet das Zertifikat nach dem Speichern mit **Übernehmen**.
-- **Stream-Adresse aktualisieren** pflegt RTSPS für Symcon-Kacheln und HTTPS-MJPEG für IPSView in zwei Medienobjekten. Vorhandene Medien-IDs bleiben erhalten. Achtung: Wähle für bisher mit `Stream` verknüpfte IPSView-Ansichten einmal das Medium `MJPEG`.
+- Gateway und MJPEG-Stream unterstützen HTTPS mit Zertifikatsprüfung. Ein öffentliches PEM-Zertifikat für die HTTPS-API und die MJPEG-Prüfung lässt sich im Gateway-Formular importieren und mit **Übernehmen** speichern.
+- Einzelkameras und Sammelansichten haben bei HTTPS getrennte Medien für RTSPS in der Symcon-Kachel und HTTPS-MJPEG in IPSView.
 - Die Systeminstanz zeigt die letzte erfolgreiche Blue-Iris-Verbindung, Kameras ohne Signal, die Anzahl der Warnungen und den Speicherstatus einschließlich Überbelegung an.
 - Einzelkameras können ihre drei letzten Alarme mit Vorschaubild, KI-Ergebnis und Link zur Aufnahme in UI3 anzeigen.
 - Die Systeminstanz übernimmt Blue-Iris-Profilnamen und bietet optional bestätigte Aktionen für temporären Profilwechsel, Halten und Fortsetzen des Zeitplans.
