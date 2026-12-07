@@ -68,7 +68,10 @@ class BlueIrisView extends IPSModuleStrict
     public function GetConfigurationForm(): string
     {
         $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true, 32, JSON_THROW_ON_ERROR);
-        $this->InsertIPSViewHTMLPageFormItems($form['elements'], $this->Translate('Creates a WebContent variable for the IPSView HTML box.'));
+        $this->InsertIPSViewHTMLPageFormItems(
+            $form['elements'],
+            description: $this->Translate('Creates a WebContent variable for the IPSView HTML box.')
+        );
         return json_encode($form, JSON_THROW_ON_ERROR);
     }
 

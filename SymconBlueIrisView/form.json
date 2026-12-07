@@ -14,8 +14,15 @@
             "caption": "Allow camera and profile controls in this view"
         },
         {
-            "type": "Label",
-            "caption": "Configure optional IPSView HTML output."
+            "type": "ExpansionPanel",
+            "caption": "IPSView",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Configure optional IPSView HTML output."
+                }
+            ]
         }
     ],
     "actions": [],

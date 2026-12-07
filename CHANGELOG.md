@@ -20,6 +20,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Fixes
 
+- Die **Blue Iris Ansicht** erscheint einmal in der Instanzauswahl. Im Bereich **IPSView** lässt sich ihre HTML-Ausgabe für IPSView aktivieren.
 - Beim Wechsel zwischen Einzelkamera und Sammelstream wartet die Blue-Iris-Ansicht nach dem Schließen des Livebilds kurz auf die Freigabe der bisherigen Verbindung durch den Symcon-Medienproxy.
 - Kameravariablen behalten ihre eingestellte Sichtbarkeit auch beim erneuten Übernehmen der Konfiguration.
 - Neue Gateways warten auf die Serveradresse und den Benutzernamen. Die Verbindung wird nach erfolgreicher Blue-Iris-Anmeldung als hergestellt angezeigt.

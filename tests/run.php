@@ -667,6 +667,10 @@ PEM;
     check(102, IPS_GetInstance($view)['InstanceStatus'], 'A valid system configures the view');
     check('', $viewInterface->GetIPSViewHTML(), 'IPSView is optional');
     check(true, str_contains($viewInterface->GetVisualizationTile(), 'SymconHTTPOrigin'), 'The native view contains the shared renderer and origin resolver');
+    $viewForm = json_decode($viewInterface->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
+    $ipsViewItems = array_column($viewForm['elements'], 'items', 'caption')['IPSView'] ?? [];
+    check(true, in_array('EnableIPSView', array_column($ipsViewItems, 'name'), true), 'The Blue Iris view form exposes the IPSView switch');
+    check(false, str_contains(json_encode($viewForm), 'Configure optional IPSView HTML output.'), 'The IPSView helper replaces the form marker');
 
     $viewAsk = static function (string $operation, int $selected = 0, mixed $argument = null) use ($viewInterface): array
     {

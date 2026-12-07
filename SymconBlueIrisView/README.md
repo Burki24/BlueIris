@@ -5,7 +5,7 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 ## Einrichten
 
 1. Erstelle eine Instanz **Blue Iris Ansicht** und wähle unter **Blue-Iris-System** die Systeminstanz für das gewünschte Gateway.
-2. Platziere die Ansichtsinstanz als Kachel. Für IPSView aktiviere zusätzlich die optionale IPSView-Ausgabe und wähle im Designer die WebContent-Variable **Blue-Iris-Ansicht** als Quelle für eine HTML-Box.
+2. Platziere die Ansichtsinstanz als Kachel. Für IPSView öffne in derselben Instanz den Bereich **IPSView**, aktiviere die HTML-Ausgabe und wähle im IPSView-Designer die WebContent-Variable **Blue-Iris-Ansicht** als Quelle für eine HTML-Box.
 3. Lege für die gewünschten Kamera-Instanzen über die Kamerakonfiguration die Stream-Medien an. Für **Alle Kameras** braucht die Kameragruppe mit Blue-Iris-Kurznamen `Index` ebenfalls ein Stream-Medium. Ihre Bezeichnung im Symcon-Objektbaum spielt keine Rolle.
 4. Aktiviere bei Bedarf **Kamera- und Profilsteuerung in dieser Ansicht erlauben**. Die zusätzlichen Kamerafunktionen und die Profilsteuerung müssen auch in den jeweiligen Instanzen freigegeben sein. Die Befehle verwenden das Konto des gewählten Gateways.
 
