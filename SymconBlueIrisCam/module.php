@@ -251,6 +251,11 @@ class SymconBlueIrisCam extends IPSModule
         return $this->SendDataToParent(DataMessage::encode(DataMessage::CAMERA_REQUEST, $sendData));
     }
 
+    public function SetCameraEnabled(bool $enabled): void
+    {
+        $this->ApplyCameraControl(['enabled' => $enabled]);
+    }
+
     public function AlertList(?int $startdate = null, ?bool $reset = null)
     {
         $data = [];

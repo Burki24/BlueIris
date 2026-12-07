@@ -216,6 +216,7 @@ class BlueIrisView extends IPSModuleStrict
         if ($gateway === 0) {
             return ['ready' => false];
         }
+        $controls = $this->ReadPropertyBoolean('EnableControls');
         $cameras = [];
         $all = 0;
         foreach (IPS_GetInstanceListByModuleID(self::CAMERA) as $id) {
@@ -226,15 +227,16 @@ class BlueIrisView extends IPSModuleStrict
                 }
             } elseif ($kind === 'camera') {
                 $cameras[] = [
-                    'id'   => $id,
-                    'name' => IPS_GetName($id),
-                    'loss' => $this->Value($id, 'isNoSignal'),
-                    'on'   => $this->Value($id, 'isOnline')
+                    'id'        => $id,
+                    'name'      => IPS_GetName($id),
+                    'loss'      => $this->Value($id, 'isNoSignal'),
+                    'on'        => $this->Value($id, 'isOnline'),
+                    'enabled'   => $this->Value($id, 'isEnabled'),
+                    'configure' => $controls && IPS_GetProperty($id, 'EnableCameraControl')
                 ];
             }
         }
         usort($cameras, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: $a['id'] <=> $b['id']);
-        $controls = $this->ReadPropertyBoolean('EnableControls');
         $profileEnabled = $controls && IPS_GetProperty($system, 'EnableProfileControl');
         $profile = $this->Value($system, 'Profile');
         $profiles = $profileEnabled ? SymconBlueIrisSystem_GetProfileNames($system) : [];
@@ -254,15 +256,18 @@ class BlueIrisView extends IPSModuleStrict
             'cameras'     => $cameras,
             'detail'      => null
         ];
+        $selected = $selected === 0 ? $all : $selected;
         $kind = $this->CameraKind($selected, $gateway);
         if ($kind !== '') {
             $individual = $kind === 'camera';
+            $disabled = $individual && $this->Value($selected, 'isEnabled') === false;
             $state['detail'] = [
                 'id'          => $selected,
                 'group'       => !$individual,
                 'name'        => IPS_GetName($selected),
-                'live'        => $this->StreamMedia($selected, $gateway, false) > 0,
-                'native'      => $ipsView ? 0 : $this->StreamMedia($selected, $gateway, true),
+                'live'        => !$disabled && $this->StreamMedia($selected, $gateway, false) > 0,
+                'native'      => $ipsView || $disabled ? 0 : $this->StreamMedia($selected, $gateway, true),
+                'disabled'    => $disabled,
                 'paused'      => $individual ? $this->Value($selected, 'isPaused') : null,
                 'recording'   => $individual ? $this->Value($selected, 'isRecording') : null,
                 'manual'      => $individual ? $this->Value($selected, 'isManRec') : null,
@@ -324,6 +329,10 @@ class BlueIrisView extends IPSModuleStrict
         }
         if ($action === 'record' && is_bool($value)) {
             return IPS_RequestAction($camera, 'isManRec', $value) !== false;
+        }
+        if ($action === 'cameraEnabled' && is_bool($value)) {
+            SymconBlueIrisCam_SetCameraEnabled($camera, $value);
+            return true;
         }
         return false;
     }

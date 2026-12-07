@@ -12,43 +12,59 @@
 <main id="blueiris">
     <nav id="view-switch" data-symc-tile-toolbar aria-label="Blue Iris view">
         <button id="overview" type="button" aria-pressed="true" data-text="Overview"></button>
-        <button id="all" type="button" aria-pressed="false" data-text="All cameras" hidden></button>
+        <button id="settings" type="button" aria-pressed="false" data-text="Settings"></button>
         <label id="camera-select" hidden><span data-text="Camera"></span> <select id="cameras"></select></label>
     </nav>
     <p id="feedback" aria-live="polite"></p>
-    <section id="summary" hidden>
-        <h1 id="system-name"></h1>
-        <dl id="status"></dl>
-        <div id="profile-controls" class="controls" hidden>
-            <label><span data-text="Profile"></span> <select id="profiles"></select></label>
-            <button type="button" id="temporary" data-text="Switch temporarily"></button>
-            <button type="button" id="hold" data-text="Hold profile"></button>
-            <button type="button" id="schedule" data-text="Resume schedule"></button>
-        </div>
+    <div id="layout">
         <ul id="camera-list" aria-label="Cameras"></ul>
-    </section>
-    <section id="details" hidden>
-        <h1 id="camera-name"></h1>
-        <div id="player">
-            <img id="stream" alt="Live view" hidden>
-            <p id="stream-status" aria-live="polite"></p>
+        <div id="view-content">
+            <section id="summary" hidden>
+                <h1 id="system-name"></h1>
+                <dl id="status"></dl>
+            </section>
+            <section id="preferences" hidden>
+                <h1 data-text="Blue Iris settings"></h1>
+                <p id="controls-unavailable" data-text="Enable profile or camera controls in Symcon to change Blue Iris settings." hidden></p>
+                <div id="profile-controls" class="controls" hidden>
+                    <h2 data-text="Profile and schedule"></h2>
+                    <p id="profile-status" aria-live="polite"></p>
+                    <label><span data-text="Profile"></span> <select id="profiles"></select></label>
+                    <button type="button" id="temporary" data-text="Switch temporarily"></button>
+                    <button type="button" id="hold" data-text="Hold profile"></button>
+                    <button type="button" id="schedule" data-text="Resume schedule"></button>
+                </div>
+                <div id="camera-controls" class="controls" hidden>
+                    <h2 data-text="Configure camera"></h2>
+                    <label><span data-text="Camera"></span> <select id="settings-camera"></select></label>
+                    <label><input id="camera-enabled" type="checkbox"> <span data-text="Camera enabled in Blue Iris"></span></label>
+                    <button id="apply-camera" type="button" data-text="Apply" disabled></button>
+                </div>
+            </section>
+            <section id="details" hidden>
+                <h1 id="camera-name"></h1>
+                <div id="player">
+                    <img id="stream" alt="Live view" hidden>
+                    <p id="stream-status" aria-live="polite"></p>
+                </div>
+                <div class="controls">
+                    <button type="button" id="play" data-text="Start live view" hidden></button>
+                    <button type="button" id="stop" data-text="Stop live view" hidden></button>
+                    <button type="button" id="native" data-text="Open native stream" hidden></button>
+                </div>
+                <p id="camera-status"></p>
+                <div class="controls">
+                    <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
+                    <button type="button" id="record" hidden></button>
+                    <button type="button" id="snapshot" data-text="Fetch snapshot" hidden></button>
+                </div>
+                <section id="alerts" hidden>
+                    <h2 data-text="Recent alerts"></h2>
+                    <div id="alert-list"></div>
+                </section>
+            </section>
         </div>
-        <div class="controls">
-            <button type="button" id="play" data-text="Start live view" hidden></button>
-            <button type="button" id="stop" data-text="Stop live view" hidden></button>
-            <button type="button" id="native" data-text="Open native stream" hidden></button>
-        </div>
-        <p id="camera-status"></p>
-        <div class="controls">
-            <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
-            <button type="button" id="record" hidden></button>
-            <button type="button" id="snapshot" data-text="Fetch snapshot" hidden></button>
-        </div>
-        <section id="alerts" hidden>
-            <h2 data-text="Recent alerts"></h2>
-            <div id="alert-list"></div>
-        </section>
-    </section>
+    </div>
 </main>
 <script>
 window.SYMC_VISUALIZATION = {{BOOTSTRAP_JSON}};

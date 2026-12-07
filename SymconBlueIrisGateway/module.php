@@ -650,9 +650,10 @@ class BlueIrisGateway extends IPSModule
         $camera = $data['camera'] ?? null;
         $timedPause = ($data['pause'] ?? null) === true;
         $manualRecording = $data['manualRecording'] ?? null;
+        $enabled = $data['enabled'] ?? null;
         $failed = ['confirmed' => false];
         if (!is_string($camera) || $camera === '' || strcasecmp($camera, 'index') === 0 || str_starts_with($camera, '@')
-            || $timedPause === is_bool($manualRecording)) {
+            || (int) $timedPause + (int) is_bool($manualRecording) + (int) is_bool($enabled) !== 1) {
             return $failed;
         }
 
@@ -678,13 +679,15 @@ class BlueIrisGateway extends IPSModule
                 // Blue Iris code 10 adds 15 minutes to its timer. Send it only for an unpaused camera.
                 $parameters = ['pause' => 10];
             } else {
-                if ($before['isManRec'] === null) {
+                $field = is_bool($enabled) ? 'isEnabled' : 'isManRec';
+                $target = $enabled ?? $manualRecording;
+                if ($before[$field] === null) {
                     return $failed;
                 }
-                if ($before['isManRec'] === $manualRecording) {
+                if ($before[$field] === $target) {
                     return ['confirmed' => true, 'state' => $before];
                 }
-                $parameters = ['manrec' => $manualRecording];
+                $parameters = [is_bool($enabled) ? 'enable' : 'manrec' => $target];
             }
 
             // Read back even after a lost response. Repeating the additive pause could extend it.
@@ -695,7 +698,7 @@ class BlueIrisGateway extends IPSModule
             }
             $confirmed = $timedPause
                 ? ($after['pause'] ?? 0) > 0 && $after['pause'] <= 900
-                : $after['isManRec'] === $manualRecording;
+                : $after[$field] === $target;
             return ['confirmed' => $confirmed, 'state' => $after];
         } finally {
             IPS_SemaphoreLeave($lock);
@@ -724,10 +727,12 @@ class BlueIrisGateway extends IPSModule
             ? filter_var($pause, FILTER_VALIDATE_INT, ['options' => ['min_range' => -1], 'flags' => FILTER_NULL_ON_FAILURE])
             : null;
         $manual = $camera['isManRec'] ?? null;
+        $enabled = $camera['isEnabled'] ?? null;
         return [
-            'pause'    => $pause,
-            'isPaused' => $pause === null ? null : $pause !== 0,
-            'isManRec' => in_array($manual, [true, false, 0, 1, '0', '1'], true) ? (bool) $manual : null
+            'pause'     => $pause,
+            'isPaused'  => $pause === null ? null : $pause !== 0,
+            'isManRec'  => in_array($manual, [true, false, 0, 1, '0', '1'], true) ? (bool) $manual : null,
+            'isEnabled' => in_array($enabled, [true, false, 0, 1, '0', '1'], true) ? (bool) $enabled : null
         ];
     }
 

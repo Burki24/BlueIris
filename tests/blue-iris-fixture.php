@@ -128,6 +128,7 @@ if ($command === 'login') {
             $cameraState = $profileState['camera'] ?? [];
             $pause = $cameraState['pause'] ?? 0;
             $front = ['optionValue' => 'Front.1', 'optionDisplay' => 'Eingang Süd', 'isRecording' => true, 'isNoSignal' => true,
+                'isEnabled'         => $cameraState['enabled'] ?? true,
                 'admin'             => $profileState['admin'] ?? true, 'pause' => $pause, 'isPaused' => $pause !== 0, 'isManRec' => $cameraState['isManRec'] ?? false];
             $response = $success + ['data' => [
                 $front,
@@ -187,6 +188,15 @@ if ($command === 'login') {
             $response = $success + ['data' => [$command]];
             break;
         case 'camconfig':
+            if (($profileState['observeEnable'] ?? false) && ($request['camera'] ?? '') === 'Front.1' && is_bool($request['enable'] ?? null)) {
+                $profileState['camera']['enableWrites'][] = $request['enable'];
+                if (!($profileState['ignoreEnable'] ?? false)) {
+                    $profileState['camera']['enabled'] = $request['enable'];
+                }
+                file_put_contents($profileStateFile, json_encode($profileState, JSON_THROW_ON_ERROR));
+                $response = $success + ['data' => ['camera' => 'Front.1', 'enable' => $request['enable']]];
+                break;
+            }
             if ($profileStateFile && ($request['camera'] ?? '') === 'Overview' && (isset($request['pause']) || isset($request['manrec']))) {
                 $profileState['groupWrite'] = true;
                 file_put_contents($profileStateFile, json_encode($profileState, JSON_THROW_ON_ERROR));

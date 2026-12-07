@@ -10,7 +10,14 @@ const pending = new Map();
 const requestScope = Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-');
 let requestNumber = 0;
 let selected = 0;
+let settingsOpen = false;
+let streamOnOpen = true;
+let settingsCamera = 0;
+let cameraDraft = null;
+let profileDraft = null;
+let cameraListKey = '';
 let selectionRevision = 0;
+let statusRevision = 0;
 let streamRequest = 0;
 let proxyReleaseAt = 0;
 let streaming = false;
@@ -89,11 +96,19 @@ async function send(operation, camera, value) {
 async function refresh() {
     const camera = selected;
     const revision = selectionRevision;
+    const request = ++statusRevision;
     try {
         const result = await send('status', camera);
-        if (!disposed && selectionRevision === revision) render(result.state);
+        if (disposed || selectionRevision !== revision || statusRevision !== request) return;
+        render(result.state);
+        if (streamOnOpen && result.state.detail?.live && !settingsOpen && !document.hidden) {
+            streamOnOpen = false;
+            await playStream();
+        }
     } catch (error) {
-        if (!disposed && selectionRevision === revision) byId('feedback').textContent = error.message;
+        if (!disposed && selectionRevision === revision && statusRevision === request) {
+            byId('feedback').textContent = error.message;
+        }
     }
 }
 
@@ -116,25 +131,30 @@ function setOptions(select, entries, value) {
 
 function render(state) {
     latestState = state;
-    const detail = state.detail;
+    const detail = settingsOpen ? null : state.detail;
     byId('feedback').textContent = state.ready ? '' : t('Select a system instance with a connected Blue Iris gateway.');
-    byId('summary').hidden = !state.ready || selected !== 0;
+    byId('summary').hidden = !state.ready || settingsOpen || selected !== 0;
+    byId('preferences').hidden = !settingsOpen || !state.ready;
     byId('details').hidden = !detail;
     byId('camera-select').hidden = !state.cameras?.length;
-    byId('all').hidden = !state.ready;
-    byId('all').disabled = !state.all;
-    byId('all').setAttribute('aria-pressed', String(Boolean(detail?.group)));
-    byId('overview').setAttribute('aria-pressed', String(selected === 0));
-    setOptions(byId('cameras'), [[0, t('Choose a camera')], ...(state.cameras ?? []).map(c => [c.id, c.name])], detail?.group ? 0 : selected);
-    if (selected === 0 && state.ready) renderSummary(state);
+    byId('settings').setAttribute('aria-pressed', String(settingsOpen));
+    byId('overview').setAttribute('aria-pressed', String(!settingsOpen && selected === 0));
+    renderCameraList(state.cameras ?? []);
+    if (!settingsOpen && selected === 0 && state.ready) renderSummary(state);
+    if (settingsOpen && state.ready) renderSettings(state);
     if (detail) {
+        if (!detail.live && streaming) stopStream();
         renderDetails(detail);
     } else {
-        stopStream();
-        if (selected !== 0) {
+        if (streaming) stopStream();
+        if (!settingsOpen && selected !== 0 && state.ready) {
             byId('feedback').textContent = t('The selected camera is unavailable.');
         }
     }
+}
+
+function profileStatus(state) {
+    return [state.profileName, t(['Schedule', 'Hold', 'Temporary'][state.profileMode] ?? '')].filter(Boolean).join(' · ');
 }
 
 function renderSummary(state) {
@@ -142,7 +162,7 @@ function renderSummary(state) {
     const values = [
         ['Connection', t(state.connected ? 'Connected' : 'Unavailable')],
         ['Last successful connection', state.last ? new Date(state.last * 1000).toLocaleString() : null],
-        ['Profile', [state.profileName, t(['Schedule', 'Hold', 'Temporary'][state.profileMode] ?? '')].filter(Boolean).join(' · ')],
+        ['Profile', profileStatus(state)],
         ['Cameras without signal', state.noSignal],
         ['Warnings', state.warnings],
         ['Storage', state.storage]
@@ -156,18 +176,49 @@ function renderSummary(state) {
         definition.textContent = text(value);
         status.append(term, definition);
     }
-    byId('profile-controls').hidden = !Object.keys(state.profiles).length;
-    setOptions(byId('profiles'), Object.entries(state.profiles), state.profile);
+}
+
+function renderCameraList(cameras) {
+    setOptions(byId('cameras'), [[0, t('Choose a camera')], ...cameras.map(c => [c.id, c.name])], settingsOpen ? 0 : selected);
     const list = byId('camera-list');
-    if (list.contains(document.activeElement)) return;
-    list.replaceChildren(...state.cameras.map(camera => {
-        const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.textContent = camera.name + (camera.loss === true ? ' · ' + t('No signal') : camera.on === false ? ' · ' + t('Unavailable') : '');
-        button.addEventListener('click', () => select(camera.id));
-        item.append(button);
-        return item;
-    }));
+    const entries = cameras.map(camera => [camera.id, camera.name + (camera.enabled === false ? ' · ' + t('Disabled')
+        : camera.loss === true ? ' · ' + t('No signal') : camera.on === false ? ' · ' + t('Unavailable') : '')]);
+    const key = JSON.stringify(entries);
+    if (key !== cameraListKey && !list.contains(document.activeElement)) {
+        cameraListKey = key;
+        list.replaceChildren(...entries.map(([id, label]) => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.camera = id;
+            button.textContent = label;
+            button.addEventListener('click', () => select(id));
+            item.append(button);
+            return item;
+        }));
+    }
+    for (const button of list.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(!settingsOpen && Number(button.dataset.camera) === selected));
+    }
+}
+
+function renderSettings(state) {
+    const profiles = Object.entries(state.profiles);
+    byId('profile-controls').hidden = profiles.length === 0;
+    byId('profile-status').textContent = profileStatus(state);
+    setOptions(byId('profiles'), profiles, profileDraft ?? state.profile);
+    const cameras = state.cameras.filter(camera => camera.configure && typeof camera.enabled === 'boolean');
+    let active = cameras.find(camera => camera.id === settingsCamera);
+    if (!active) {
+        active = cameras[0];
+        settingsCamera = active?.id ?? 0;
+        cameraDraft = null;
+    }
+    byId('controls-unavailable').hidden = profiles.length > 0 || cameras.length > 0;
+    byId('camera-controls').hidden = !active;
+    setOptions(byId('settings-camera'), cameras.map(camera => [camera.id, camera.name]), settingsCamera);
+    byId('camera-enabled').checked = cameraDraft ?? active?.enabled ?? false;
+    byId('apply-camera').disabled = !active || cameraDraft === null || cameraDraft === active.enabled;
 }
 
 function renderDetails(detail) {
@@ -175,7 +226,7 @@ function renderDetails(detail) {
     byId('native').hidden = !detail.native || typeof window.openObject !== 'function';
     byId('play').hidden = !detail.live || streaming;
     byId('stop').hidden = !streaming;
-    byId('camera-status').textContent = [detail.paused ? t('Paused') : '', detail.recording ? t('Recording') : ''].filter(Boolean).join(' · ');
+    byId('camera-status').textContent = [detail.disabled ? t('Disabled') : '', detail.paused ? t('Paused') : '', detail.recording ? t('Recording') : ''].filter(Boolean).join(' · ');
     byId('pause').hidden = !detail.control;
     byId('pause').disabled = detail.paused === true;
     byId('record').hidden = !detail.control || typeof detail.manual !== 'boolean';
@@ -236,10 +287,11 @@ function stopStream() {
 
 async function playStream() {
     stopStream();
-    const camera = selected;
+    const detail = latestState?.detail;
+    const camera = detail?.id;
     const request = streamRequest;
     const message = byId('stream-status');
-    if (!latestState?.detail?.live) {
+    if (settingsOpen || !detail?.live) {
         message.textContent = t('No compatible live stream is configured.');
         return;
     }
@@ -252,10 +304,10 @@ async function playStream() {
             message.textContent = t('Waiting for the previous stream to finish…');
             await new Promise(resolve => setTimeout(resolve, remaining));
         }
-        if (disposed || document.hidden || request !== streamRequest || camera !== selected) return;
+        if (disposed || document.hidden || request !== streamRequest || camera !== latestState?.detail?.id) return;
         message.textContent = t('Opening live view…');
         const result = await send('stream', camera);
-        if (disposed || document.hidden || request !== streamRequest || camera !== selected) return;
+        if (disposed || document.hidden || request !== streamRequest || camera !== latestState?.detail?.id) return;
         if (!/^\/proxy\/\d+\?authorization=[A-Za-z0-9%]+$/.test(result.stream ?? '')) {
             throw new Error(t(result.error ?? 'Live stream could not be opened.'));
         }
@@ -268,31 +320,37 @@ async function playStream() {
     }
 }
 
-async function select(camera) {
-    if (camera === selected) return;
+async function select(camera, preferences = false) {
+    if (camera === selected && preferences === settingsOpen) return;
+    if (preferences && selected !== 0) settingsCamera = selected;
+    settingsOpen = preferences;
+    streamOnOpen = !settingsOpen;
     selected = camera;
-    const revision = ++selectionRevision;
+    ++selectionRevision;
+    cameraDraft = null;
+    profileDraft = null;
     stopStream();
-    byId('summary').hidden = camera !== 0;
+    byId('summary').hidden = settingsOpen || camera !== 0;
     byId('details').hidden = true;
-    await refresh();
-    if (selectionRevision !== revision || disposed) return;
+    byId('preferences').hidden = !settingsOpen;
     window.scrollTo(0, 0);
-    if (camera && latestState?.detail?.id === camera && !document.hidden) {
-        await playStream();
-    }
+    await refresh();
 }
 
-async function control(action, value) {
+async function control(action, value, camera = selected) {
     if (controlPending) return;
     controlPending = true;
-    const camera = selected;
+    ++statusRevision;
     const revision = selectionRevision;
     byId('feedback').textContent = t('Waiting for Blue Iris…');
     try {
         const result = await send(action, camera, value);
         if (disposed || selectionRevision !== revision) return;
-        if (result.state) render(result.state);
+        if (result.state) {
+            if (action === 'profile') profileDraft = null;
+            if (action === 'cameraEnabled' && camera === settingsCamera) cameraDraft = null;
+            render(result.state);
+        }
         byId('feedback').textContent = t(result.error ?? result.notice ?? '');
     } catch (error) {
         if (!disposed && selectionRevision === revision) byId('feedback').textContent = error.message;
@@ -308,10 +366,10 @@ picture.addEventListener('error', () => {
     byId('stream-status').textContent = t('Live stream could not be opened.');
 });
 byId('overview').addEventListener('click', () => select(0));
-byId('all').addEventListener('click', () => select(latestState?.all ?? 0));
+byId('settings').addEventListener('click', () => select(0, true));
 byId('cameras').addEventListener('change', event => select(Number(event.target.value)));
-byId('play').addEventListener('click', playStream);
-byId('stop').addEventListener('click', stopStream);
+byId('play').addEventListener('click', () => { streamOnOpen = false; playStream(); });
+byId('stop').addEventListener('click', () => { streamOnOpen = false; stopStream(); });
 byId('native').addEventListener('click', () => {
     const media = latestState?.detail?.native;
     if (!media || typeof window.openObject !== 'function') return;
@@ -321,9 +379,22 @@ byId('native').addEventListener('click', () => {
 byId('pause').addEventListener('click', () => control('pause'));
 byId('record').addEventListener('click', () => control('record', !latestState?.detail?.manual));
 byId('snapshot').addEventListener('click', () => control('snapshot'));
+byId('profiles').addEventListener('change', event => { profileDraft = Number(event.target.value); });
 byId('temporary').addEventListener('click', () => control('profile', {mode: 2, profile: Number(byId('profiles').value)}));
 byId('hold').addEventListener('click', () => control('profile', {mode: 1, profile: Number(byId('profiles').value)}));
 byId('schedule').addEventListener('click', () => control('profile', {mode: 0, profile: -1}));
+byId('settings-camera').addEventListener('change', event => {
+    settingsCamera = Number(event.target.value);
+    cameraDraft = null;
+    renderSettings(latestState);
+});
+byId('camera-enabled').addEventListener('change', event => {
+    cameraDraft = event.target.checked;
+    renderSettings(latestState);
+});
+byId('apply-camera').addEventListener('click', () => {
+    if (cameraDraft !== null) control('cameraEnabled', cameraDraft, settingsCamera);
+});
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopStream();
     else refresh();

@@ -21,7 +21,14 @@ body { margin: 0; }
     align-items: center;
     gap: .45rem;
 }
-#view-switch { padding-inline-end: var(--tile-action, 0px); }
+#view-switch {
+    padding-inline-end: var(--tile-action, 0px);
+    padding-block-end: .55rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+#layout { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: .8rem; }
+#view-content { min-width: 0; }
+#camera-select { display: none; }
 button, select {
     font: inherit;
     color: inherit;
@@ -33,7 +40,11 @@ button, select {
     padding: .35rem .65rem;
 }
 button { cursor: pointer; }
-button[aria-pressed="true"] { border-color: var(--accent-color, #59cbe8); font-weight: 700; }
+button[aria-pressed="true"] {
+    border-color: var(--accent-color, #59cbe8);
+    background: color-mix(in srgb, var(--accent-color, #59cbe8) 12%, var(--card-color, #18212a));
+    font-weight: 600;
+}
 button:disabled { opacity: .6; cursor: default; }
 h1 { font-size: 1.15rem; }
 h2 { font-size: 1rem; }
@@ -42,13 +53,24 @@ h2 { font-size: 1rem; }
 dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .35rem .8rem; }
 dt { font-weight: 600; }
 dd { margin: 0; white-space: pre-line; }
-#camera-list { list-style: none; padding: 0; display: grid; gap: .35rem; }
+#camera-list { list-style: none; padding: 0; display: grid; align-content: start; gap: .35rem; margin-block: .8rem; }
 #camera-list button { width: 100%; text-align: start; }
+#preferences .controls {
+    margin-block: .7rem;
+    padding-block-end: .7rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+#preferences h2, #profile-status { flex-basis: 100%; margin: 0; }
 #player { margin-block: .5rem; }
 #stream { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: #101418; }
 article { border-top: 1px solid; padding-block: .6rem; }
 article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
 a { color: inherit; }
+@container blueiris (max-width: 520px) {
+    #layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    #camera-list { display: none; }
+    #camera-select { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+}
 @container blueiris (max-width: 330px) {
     dl { display: block; }
     dd { margin-block-end: .4rem; }
