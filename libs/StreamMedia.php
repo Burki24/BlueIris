@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BlueIris;
 
+require_once __DIR__ . '/HttpUserAgent.php';
 require_once __DIR__ . '/TlsTrust.php';
 
 final class StreamMedia
@@ -173,6 +174,7 @@ final class StreamMedia
             return false;
         }
         curl_setopt_array($handle, [
+            CURLOPT_USERAGENT      => HTTP_USER_AGENT,
             CURLOPT_CONNECTTIMEOUT => 3,
             CURLOPT_TIMEOUT        => 5,
             CURLOPT_FOLLOWLOCATION => false,

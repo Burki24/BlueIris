@@ -9,6 +9,8 @@ function snapshotFixtureImage(string $label): string
     return substr($jpeg, 0, 2) . "\xFF\xFE" . pack('n', strlen($label) + 2) . $label . substr($jpeg, 2);
 }
 
+$expectedUserAgent = 'IP-Symcon BlueIrisIntegration';
+
 // PHP's built-in HTTP server does not accept TLS connections.
 if (PHP_SAPI === 'cli') {
     $context = stream_context_create(['ssl' => ['local_cert' => $argv[1]]]);
@@ -26,6 +28,11 @@ if (PHP_SAPI === 'cli') {
         while (($header = fgets($client)) !== false && trim($header) !== '') {
             [$key, $value] = explode(':', $header, 2);
             $headers[strtolower($key)] = trim($value);
+        }
+        if (($headers['user-agent'] ?? '') !== $expectedUserAgent) {
+            fwrite($client, "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            fclose($client);
+            continue;
         }
 
         $target = is_string($request) ? (explode(' ', $request)[1] ?? '') : '';
@@ -55,6 +62,11 @@ if (PHP_SAPI === 'cli') {
         fclose($client);
     }
     exit;
+}
+
+if (($_SERVER['HTTP_USER_AGENT'] ?? '') !== $expectedUserAgent) {
+    http_response_code(403);
+    return;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $_SERVER['REQUEST_URI'] === '/alerts/%4090001.bvr' && ($_COOKIE['PHPSESSID'] ?? '') === 'fixture-session') {

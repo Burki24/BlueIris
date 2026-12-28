@@ -3,13 +3,16 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/DataMessage.php';
+require_once __DIR__ . '/../libs/HttpUserAgent.php';
 require_once __DIR__ . '/../libs/TlsTrust.php';
 require_once __DIR__ . '/../libs/RecentAlerts.php';
 require_once __DIR__ . '/../libs/AlarmEvent.php';
 
 use BlueIris\AlarmEvent;
 use BlueIris\DataMessage;
+use const BlueIris\HTTP_USER_AGENT;
 use BlueIris\RecentAlerts;
+
 use BlueIris\TlsTrust;
 
 class BlueIrisGateway extends IPSModule
@@ -459,6 +462,7 @@ class BlueIrisGateway extends IPSModule
             }
             $timeout = max(1, $this->ReadPropertyInteger('Timeout'));
             curl_setopt_array($curl, [
+                CURLOPT_USERAGENT      => HTTP_USER_AGENT,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_COOKIE         => 'PHPSESSID=' . $session,
                 CURLOPT_CONNECTTIMEOUT => $timeout,
@@ -608,6 +612,7 @@ class BlueIrisGateway extends IPSModule
         }
         $image = '';
         curl_setopt_array($curl, [
+            CURLOPT_USERAGENT         => HTTP_USER_AGENT,
             CURLOPT_COOKIE            => 'PHPSESSID=' . $session,
             CURLOPT_CONNECTTIMEOUT_MS => $timeout,
             CURLOPT_TIMEOUT_MS        => $timeout,
@@ -839,6 +844,7 @@ class BlueIrisGateway extends IPSModule
         }
 
         $options = [
+            CURLOPT_USERAGENT      => HTTP_USER_AGENT,
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => json_encode($request + $data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
             CURLOPT_RETURNTRANSFER => true,
