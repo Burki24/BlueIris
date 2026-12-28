@@ -333,7 +333,8 @@ async function select(camera, preferences = false) {
     byId('summary').hidden = settingsOpen || camera !== 0;
     byId('details').hidden = true;
     byId('preferences').hidden = !settingsOpen;
-    window.scrollTo(0, 0);
+    if (config.mode === 'ipsview') byId('layout').scrollTop = 0;
+    else window.scrollTo(0, 0);
     await refresh();
 }
 

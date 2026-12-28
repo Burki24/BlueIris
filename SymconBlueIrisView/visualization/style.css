@@ -28,6 +28,16 @@ body { margin: 0; }
 }
 #layout { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: .8rem; }
 #view-content { min-width: 0; }
+.ipsview-mode #blueiris { max-width: none; }
+.ipsview-mode #view-switch, .ipsview-mode #feedback { flex: 0 0 auto; }
+.ipsview-mode #layout {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+    container-type: size;
+    grid-template-columns: clamp(9rem, 22%, 18rem) minmax(0, 1fr);
+}
 #camera-select { display: none; }
 button, select {
     font: inherit;
@@ -63,11 +73,12 @@ dd { margin: 0; white-space: pre-line; }
 #preferences h2, #profile-status { flex-basis: 100%; margin: 0; }
 #player { margin-block: .5rem; }
 #stream { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: #101418; }
+.ipsview-mode #stream { max-height: max(7rem, calc(100cqh - 6rem)); }
 article { border-top: 1px solid; padding-block: .6rem; }
 article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
 a { color: inherit; }
 @container blueiris (max-width: 520px) {
-    #layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    #layout, .ipsview-mode #layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
     #camera-list { display: none; }
     #camera-select { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 }

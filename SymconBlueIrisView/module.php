@@ -141,7 +141,7 @@ class BlueIrisView extends IPSModuleStrict
         return $this->RenderVisualizationHTMLPage($ipsView, [
             'title'               => $this->Translate('Blue Iris view'),
             'visualizationTheme'  => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris'),
-            'ipsViewStyle'        => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris'),
+            'ipsViewStyle'        => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris', true),
             'runtime'             => $ipsView ? ['endpoint' => '/hook/' . $this->Hook(), 'token' => $this->ReadAttributeString('ViewKey')] : null,
             'translations'        => $this->IPSViewTranslationsFromLocale(),
             'options'             => $layout,
