@@ -242,9 +242,13 @@ if ($command === 'login') {
         case 'ptz':
             if ($profileState['observePTZ'] ?? false) {
                 $profileState['ptzCommands'][] = array_intersect_key($request, array_flip(['camera', 'button', 'updown']));
+                $accepted = ($request['camera'] ?? null) === 'Front.1'
+                    && ($request['button'] ?? null) !== ($profileState['rejectPTZ'] ?? null);
+                if ($accepted && !array_key_exists('updown', $request)) {
+                    $profileState['ptzApplied'][] = $request['button'];
+                }
                 file_put_contents($profileStateFile, json_encode($profileState, JSON_THROW_ON_ERROR));
-                $response = ($request['camera'] ?? null) === 'Front.1' && ($request['updown'] ?? null) === 0
-                    && ($request['button'] ?? null) !== ($profileState['rejectPTZ'] ?? null) ? $success : $failure;
+                $response = $accepted ? $success : $failure;
                 break;
             }
             $response = ($request['updown'] ?? null) === 1 ? $success : $failure;

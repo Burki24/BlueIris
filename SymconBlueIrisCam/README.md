@@ -134,8 +134,9 @@ Die Weiterleitung ist pro Kamera optional. Sie verwendet die lokale Alarmereigni
       //27..33: Contrast 0-6
       //34..35: IR on, off
       //101..120: Go to preset position 1..20
-  //$updown: send a value of 1 to indicate that a complementary "stop" event will follow; send 0 otherwise and the camera will be moved for a preset duration
-  SymconBlueIrisCam_PTZ($instanceID, int $button = 4, int $updown = null);
+  //$updown: null sends a single action. Use 1 to start a continuous move and 0 to stop it.
+  SymconBlueIrisCam_PTZ($instanceID, int $button = 4, ?int $updown = null);
+  SymconBlueIrisCam_PTZOnce($instanceID, int $button); // Einzelaktion mit Bestätigung von Blue Iris
   
   //löst die Aufnahme funktion aus (wie als wäre eine Bewegung erkannt worden)
   SymconBlueIrisCam_Trigger($instanceID);

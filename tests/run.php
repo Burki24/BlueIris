@@ -740,7 +740,8 @@ PEM;
     check(true, $viewAsk('status', $camera)['state']['detail']['ptz'], 'PTZ is shown for an enabled, permitted camera');
     check(false, $viewAsk('status', $group)['state']['detail']['ptz'], 'PTZ is hidden for the group');
     foreach ([0, 1, 2, 5, 6, 101, 120] as $button) {
-        check('Command confirmed.', $viewAsk('ptz', $camera, $button)['notice'], "The tile accepts PTZ button $button");
+        $ptzReply = $viewAsk('ptz', $camera, $button);
+        check('Command confirmed.', $ptzReply['notice'] ?? $ptzReply['error'], "The tile accepts PTZ button $button");
     }
     $ipsReply = $viewInterface->RequestFromIPSView(json_encode([
         'request' => 'ipsview-ptz', 'operation' => 'ptz', 'camera' => $camera, 'value' => 109
@@ -768,12 +769,16 @@ PEM;
     check('This control is unavailable.', $viewAsk('ptz', $camera, 0)['error'], 'PTZ requires the view control permission');
     IPS_SetProperty($view, 'EnableControls', true);
     IPS_ApplyChanges($view);
+    $cameraInterface->RequestAction('PTZPreset', '113');
+    check('success', SymconBlueIrisCam_PTZ($camera, 1, 0), 'Blue Iris acknowledges an explicit stop');
     $ptzState = json_decode(file_get_contents($profileStateFile), true, 512, JSON_THROW_ON_ERROR);
+    check([0, 1, 2, 5, 6, 101, 120, 109, 113], $ptzState['ptzApplied'] ?? [], 'An acknowledgement only moves the camera if the single command omits updown');
     $commands = [];
-    foreach ([0, 1, 2, 5, 6, 101, 120, 109, 3] as $button) {
-        $commands[] = ['camera' => 'Front.1', 'button' => $button, 'updown' => 0];
+    foreach ([0, 1, 2, 5, 6, 101, 120, 109, 3, 113] as $button) {
+        $commands[] = ['camera' => 'Front.1', 'button' => $button];
     }
-    check($commands, $ptzState['ptzCommands'], 'The isolated endpoint receives only the intended short movements and presets');
+    $commands[] = ['camera' => 'Front.1', 'button' => 1, 'updown' => 0];
+    check($commands, $ptzState['ptzCommands'], 'The isolated endpoint distinguishes single commands from an explicit stop');
     $enabledState = json_decode(file_get_contents($profileStateFile), true, 512, JSON_THROW_ON_ERROR);
     $enabledState['ignoreEnable'] = true;
     file_put_contents($profileStateFile, json_encode($enabledState, JSON_THROW_ON_ERROR));

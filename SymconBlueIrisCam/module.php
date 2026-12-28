@@ -128,31 +128,31 @@ class SymconBlueIrisCam extends IPSModule
             case 'PTZPreset':
                 if ($Value >= 101 && $Value <= 120) {
                     $Value = (int) $Value;
-                    $this->PTZ($Value, 0);
+                    $this->PTZ($Value);
                 }
                 $this->SetValue($Ident, $Value);
                 break;
             case 'PTZMoveLeftRight':
                 if ($Value < 0) {
-                    $this->PTZ(0, 0);
+                    $this->PTZ(0);
                 }elseif ($Value > 0) {
-                    $this->PTZ(1, 0);
+                    $this->PTZ(1);
                 }
                 $this->SetValue($Ident, 0);
                 break;
             case 'PTZMoveUPDown':
                 if ($Value > 0) {
-                    $this->PTZ(2, 0);
+                    $this->PTZ(2);
                 }elseif ($Value < 0) {
-                    $this->PTZ(3, 0);
+                    $this->PTZ(3);
                 }
                 $this->SetValue($Ident, 0);
                 break;
             case 'PTZMoveZoom':
                 if ($Value > 0) {
-                    $this->PTZ(5, 0);
+                    $this->PTZ(5);
                 }elseif ($Value < 0) {
-                    $this->PTZ(6, 0);
+                    $this->PTZ(6);
                 }
                 $this->SetValue($Ident, 0);
                 break;
@@ -289,11 +289,20 @@ class SymconBlueIrisCam extends IPSModule
         $data = [];
         $data['camera'] = $this->ReadPropertyString('ShortName');
         $data['button'] = $button;
-        $data['updown'] = $updown ?? 0;
+        // Blue Iris uses updown=0 to stop a continuous move.
+        if ($updown !== null) {
+            $data['updown'] = $updown;
+        }
 
         $sendData = ['cmd' => 'PTZ', 'data' => $data];
         return $this->SendDataToParent(DataMessage::encode(DataMessage::CAMERA_REQUEST, $sendData));
     }
+
+    public function PTZOnce(int $button): bool
+    {
+        return $this->PTZ($button) === 'success';
+    }
+
     public function Trigger()
     {
         $data = [];

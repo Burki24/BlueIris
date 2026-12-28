@@ -333,7 +333,7 @@ class BlueIrisView extends IPSModuleStrict
         }
         if ($action === 'ptz' && $this->CameraAllowsPTZ($camera) && is_int($value)
             && (in_array($value, [0, 1, 2, 3, 5, 6], true) || ($value >= 101 && $value <= 120))) {
-            if (SymconBlueIrisCam_PTZ($camera, $value, 0) !== 'success') {
+            if (!SymconBlueIrisCam_PTZOnce($camera, $value)) {
                 throw new RuntimeException('Blue Iris did not confirm the command.');
             }
             return true;

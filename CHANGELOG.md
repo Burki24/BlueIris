@@ -21,6 +21,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Fixes
 
+- Ein Klick auf Richtung, Zoom oder ein Preset sendet die gewählte PTZ-Aktion an Blue Iris.
 - Die Blue-Iris-Ansicht nutzt in IPSView die verfügbare Breite und Höhe ihrer HTML-Box. Das Livebild berücksichtigt den Platz für Überschrift und Bedienelemente. In schmalen Boxen rückt die Kameraauswahl nach oben. Bei sehr wenig Höhe bleiben die Bedienelemente durch Scrollen erreichbar.
 - HTTP- und HTTPS-Anfragen des Moduls senden einen User-Agent, damit Blue Iris die Verbindung nicht wegen eines fehlenden Headers sperrt.
 - Die **Blue Iris Ansicht** erscheint einmal in der Instanzauswahl. Im Bereich **IPSView** lässt sich ihre HTML-Ausgabe für IPSView aktivieren.
