@@ -87,6 +87,23 @@ class TestBlueIrisView extends BlueIrisView
 {
     public array $reply = [];
 
+    public function RequestFromIPSView(string $request): array
+    {
+        $server = $_SERVER;
+        $post = $_POST;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['token' => $this->ReadAttributeString('ViewKey'), 'request' => $request];
+        ob_start();
+        try {
+            $this->ProcessHookData();
+            return json_decode(ob_get_contents(), true, 32, JSON_THROW_ON_ERROR);
+        } finally {
+            ob_end_clean();
+            $_SERVER = $server;
+            $_POST = $post;
+        }
+    }
+
     protected function getTime(): int
     {
         return 0;
@@ -714,6 +731,49 @@ PEM;
     file_put_contents($profileStateFile, json_encode($enabledState, JSON_THROW_ON_ERROR));
     check('Command confirmed.', $viewAsk('cameraEnabled', $camera, true)['notice'], 'Camera activation is confirmed through the view');
     check(true, value($camera, 'isEnabled'), 'Camera activation updates the reported state');
+    $ptzState = json_decode(file_get_contents($profileStateFile), true, 512, JSON_THROW_ON_ERROR);
+    $ptzState['observePTZ'] = true;
+    $ptzState['rejectPTZ'] = 3;
+    file_put_contents($profileStateFile, json_encode($ptzState, JSON_THROW_ON_ERROR));
+    IPS_SetProperty($view, 'EnableIPSView', true);
+    IPS_ApplyChanges($view);
+    check(true, $viewAsk('status', $camera)['state']['detail']['ptz'], 'PTZ is shown for an enabled, permitted camera');
+    check(false, $viewAsk('status', $group)['state']['detail']['ptz'], 'PTZ is hidden for the group');
+    foreach ([0, 1, 2, 5, 6, 101, 120] as $button) {
+        check('Command confirmed.', $viewAsk('ptz', $camera, $button)['notice'], "The tile accepts PTZ button $button");
+    }
+    $ipsReply = $viewInterface->RequestFromIPSView(json_encode([
+        'request' => 'ipsview-ptz', 'operation' => 'ptz', 'camera' => $camera, 'value' => 109
+    ], JSON_THROW_ON_ERROR));
+    check('Command confirmed.', $ipsReply['notice'], 'The authenticated IPSView input accepts a PTZ preset');
+    check('Blue Iris did not confirm the command.', $viewAsk('ptz', $camera, 3)['error'], 'A rejected movement does not return a confirmation');
+    foreach ([$group, $cycled, $otherCamera] as $target) {
+        check('This control is unavailable.', $viewAsk('ptz', $target, 0)['error'], 'PTZ only targets individual cameras on this gateway');
+    }
+    foreach (['0', 8, 100, 121, ['button' => 0, 'updown' => 1]] as $button) {
+        check('This control is unavailable.', $viewAsk('ptz', $camera, $button)['error'], 'PTZ rejects invalid arguments');
+    }
+    IPS_SetProperty($camera, 'PTZ', false);
+    IPS_ApplyChanges($camera);
+    check(false, $viewAsk('status', $camera)['state']['detail']['ptz'], 'PTZ is hidden for cameras without PTZ enabled');
+    check('This control is unavailable.', $viewAsk('ptz', $camera, 0)['error'], 'PTZ requires the camera capability setting');
+    IPS_SetProperty($camera, 'PTZ', true);
+    IPS_SetProperty($camera, 'EnableCameraControl', false);
+    IPS_ApplyChanges($camera);
+    check('This control is unavailable.', $viewAsk('ptz', $camera, 0)['error'], 'PTZ requires the camera control permission');
+    IPS_SetProperty($camera, 'EnableCameraControl', true);
+    IPS_ApplyChanges($camera);
+    IPS_SetProperty($view, 'EnableControls', false);
+    IPS_ApplyChanges($view);
+    check('This control is unavailable.', $viewAsk('ptz', $camera, 0)['error'], 'PTZ requires the view control permission');
+    IPS_SetProperty($view, 'EnableControls', true);
+    IPS_ApplyChanges($view);
+    $ptzState = json_decode(file_get_contents($profileStateFile), true, 512, JSON_THROW_ON_ERROR);
+    $commands = [];
+    foreach ([0, 1, 2, 5, 6, 101, 120, 109, 3] as $button) {
+        $commands[] = ['camera' => 'Front.1', 'button' => $button, 'updown' => 0];
+    }
+    check($commands, $ptzState['ptzCommands'], 'The isolated endpoint receives only the intended short movements and presets');
     $enabledState = json_decode(file_get_contents($profileStateFile), true, 512, JSON_THROW_ON_ERROR);
     $enabledState['ignoreEnable'] = true;
     file_put_contents($profileStateFile, json_encode($enabledState, JSON_THROW_ON_ERROR));
@@ -725,6 +785,8 @@ PEM;
     $disabled = $viewAsk('cameraEnabled', $camera, false);
     check('Command confirmed.', $disabled['notice'], 'Camera deactivation is confirmed through the view');
     check(true, $disabled['state']['detail']['disabled'], 'The view reports a disabled camera without a live image');
+    check(false, $disabled['state']['detail']['ptz'], 'The view hides PTZ when the camera is disabled');
+    check('This control is unavailable.', $viewAsk('ptz', $camera, 0)['error'], 'Direct PTZ requests cannot move a disabled camera');
     check(false, value($camera, 'isEnabled'), 'Camera deactivation updates the reported state');
     check(false, str_contains(json_encode($viewAsk('status', $group)), 'fixture.invalid'), 'The view never sends a media URL containing credentials');
 

@@ -6,6 +6,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- PTZ-Kameras lassen sich direkt unter dem Einzelbild in der Symcon-Kachel und in IPSView bewegen und zoomen. Dort sind auch gespeicherte Positionen aufrufbar.
 - Die optionale Blue-Iris-Ansicht zeigt den Sammelstream **Alle Kameras** in der Übersicht und den Systemstatus im Reiter **Informationen**. Die Kameraauswahl öffnet das jeweilige Einzelbild. Unter **Einstellungen** lassen sich bei Freigabe Profile wählen oder halten, der Zeitplan fortsetzen und einzelne Kameras aktivieren oder deaktivieren.
 - Die Bibliothek wird im GitHub-Repository [Burki24/BlueIris](https://github.com/Burki24/BlueIris) weitergeführt. Als Autoren sind Swen Babenschneider und Burkhard Kneiseler aufgeführt.
 - Gateway und MJPEG-Stream unterstützen HTTPS mit Zertifikatsprüfung. Ein öffentliches PEM-Zertifikat für die HTTPS-API und die MJPEG-Prüfung lässt sich im Gateway-Formular importieren und mit **Übernehmen** speichern.

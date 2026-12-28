@@ -4,6 +4,7 @@ const config = window.SYMC_VISUALIZATION;
 const t = key => config.translations?.[key] ?? key;
 const byId = id => document.getElementById(id);
 const picture = byId('stream');
+const ptzPreset = byId('ptz-preset');
 // The Symcon media proxy keeps the upstream open briefly after the image is detached.
 const proxyReleaseDelay = 4000;
 const pending = new Map();
@@ -230,6 +231,7 @@ function renderDetails(detail) {
     byId('record').hidden = !detail.control || typeof detail.manual !== 'boolean';
     byId('record').textContent = t(detail.manual ? 'Stop manual recording' : 'Start manual recording');
     byId('snapshot').hidden = !detail.snapshot;
+    byId('ptz-controls').hidden = !detail.ptz;
     if (detail.alerts !== currentAlerts) {
         currentAlerts = detail.alerts;
         renderAlerts(detail.alerts);
@@ -327,6 +329,8 @@ async function navigate(nextPage, camera = 0) {
     ++selectionRevision;
     cameraDraft = null;
     profileDraft = null;
+    ptzPreset.selectedIndex = 0;
+    byId('ptz-status').textContent = '';
     stopStream();
     byId('overview').setAttribute('aria-pressed', String(page === 'cameras' && camera === 0));
     byId('information').setAttribute('aria-pressed', String(page === 'information'));
@@ -344,7 +348,8 @@ async function control(action, value, camera = selected) {
     controlPending = true;
     ++statusRevision;
     const revision = selectionRevision;
-    byId('feedback').textContent = t('Waiting for Blue Iris…');
+    const feedback = byId(action === 'ptz' ? 'ptz-status' : 'feedback');
+    feedback.textContent = t('Waiting for Blue Iris…');
     try {
         const result = await send(action, camera, value);
         if (disposed || selectionRevision !== revision) return;
@@ -353,9 +358,9 @@ async function control(action, value, camera = selected) {
             if (action === 'cameraEnabled' && camera === settingsCamera) cameraDraft = null;
             render(result.state);
         }
-        byId('feedback').textContent = t(result.error ?? result.notice ?? '');
+        feedback.textContent = t(result.error ?? result.notice ?? '');
     } catch (error) {
-        if (!disposed && selectionRevision === revision) byId('feedback').textContent = error.message;
+        if (!disposed && selectionRevision === revision) feedback.textContent = error.message;
     } finally {
         controlPending = false;
     }
@@ -382,6 +387,13 @@ byId('native').addEventListener('click', () => {
 byId('pause').addEventListener('click', () => control('pause'));
 byId('record').addEventListener('click', () => control('record', !latestState?.detail?.manual));
 byId('snapshot').addEventListener('click', () => control('snapshot'));
+for (const button of byId('ptz-controls').querySelectorAll('[data-ptz]')) {
+    button.addEventListener('click', () => control('ptz', Number(button.dataset.ptz)));
+}
+for (let preset = 1; preset <= 20; preset++) {
+    ptzPreset.add(option(100 + preset, String(preset)));
+}
+byId('ptz-go').addEventListener('click', () => control('ptz', Number(ptzPreset.value)));
 byId('profiles').addEventListener('change', event => { profileDraft = Number(event.target.value); });
 byId('temporary').addEventListener('click', () => control('profile', {mode: 2, profile: Number(byId('profiles').value)}));
 byId('hold').addEventListener('click', () => control('profile', {mode: 1, profile: Number(byId('profiles').value)}));

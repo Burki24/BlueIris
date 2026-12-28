@@ -275,6 +275,7 @@ class BlueIrisView extends IPSModuleStrict
                 'recording'   => $individual ? $this->Value($selected, 'isRecording') : null,
                 'manual'      => $individual ? $this->Value($selected, 'isManRec') : null,
                 'control'     => $individual && $controls && IPS_GetProperty($selected, 'EnableCameraControl'),
+                'ptz'         => $individual && $controls && $this->CameraAllowsPTZ($selected),
                 'snapshot'    => $individual && $controls,
                 'alerts'      => $individual && IPS_GetProperty($selected, 'ShowRecentAlerts') ? (string) $this->Value($selected, 'RecentAlerts') : ''
             ];
@@ -286,6 +287,12 @@ class BlueIrisView extends IPSModuleStrict
     {
         $id = @IPS_GetObjectIDByIdent($ident, $parent);
         return $id && IPS_VariableExists($id) ? GetValue($id) : null;
+    }
+
+    private function CameraAllowsPTZ(int $camera): bool
+    {
+        return IPS_GetProperty($camera, 'PTZ') && IPS_GetProperty($camera, 'EnableCameraControl')
+            && $this->Value($camera, 'isEnabled') !== false;
     }
 
     private function StreamMedia(int $camera, int $gateway, bool $native): int
@@ -323,6 +330,13 @@ class BlueIrisView extends IPSModuleStrict
         }
         if ($action === 'snapshot') {
             return SymconBlueIrisCam_RefreshSnapshot($camera);
+        }
+        if ($action === 'ptz' && $this->CameraAllowsPTZ($camera) && is_int($value)
+            && (in_array($value, [0, 1, 2, 3, 5, 6], true) || ($value >= 101 && $value <= 120))) {
+            if (SymconBlueIrisCam_PTZ($camera, $value, 0) !== 'success') {
+                throw new RuntimeException('Blue Iris did not confirm the command.');
+            }
+            return true;
         }
         if (!IPS_GetProperty($camera, 'EnableCameraControl')) {
             return false;

@@ -49,6 +49,20 @@
                         <img id="stream" alt="Live view" hidden>
                         <p id="stream-status" aria-live="polite"></p>
                     </div>
+                    <fieldset id="ptz-controls" hidden>
+                        <legend data-text="PTZ controls"></legend>
+                        <div class="controls">
+                            <button type="button" data-ptz="0" data-text="Pan left"></button>
+                            <button type="button" data-ptz="1" data-text="Pan right"></button>
+                            <button type="button" data-ptz="2" data-text="Tilt up"></button>
+                            <button type="button" data-ptz="3" data-text="Tilt down"></button>
+                            <button type="button" data-ptz="5" data-text="Zoom in"></button>
+                            <button type="button" data-ptz="6" data-text="Zoom out"></button>
+                            <label><span data-text="Preset"></span> <select id="ptz-preset"></select></label>
+                            <button type="button" id="ptz-go" data-text="Go to preset"></button>
+                        </div>
+                        <p id="ptz-status" aria-live="polite"></p>
+                    </fieldset>
                     <div class="controls">
                         <button type="button" id="play" data-text="Start live view" hidden></button>
                         <button type="button" id="stop" data-text="Stop live view" hidden></button>

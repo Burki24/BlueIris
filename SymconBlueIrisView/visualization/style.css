@@ -72,6 +72,9 @@ dd { margin: 0; white-space: pre-line; }
 }
 #preferences h2, #profile-status { flex-basis: 100%; margin: 0; }
 #player { margin-block: .5rem; }
+#ptz-controls { min-inline-size: 0; border: 0; padding: 0; margin: 0 0 .45rem; }
+#ptz-controls legend { font-weight: 600; padding: 0; margin-block-end: .35rem; }
+#ptz-status { margin-block: .25rem 0; min-height: 1.25em; }
 #stream { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: #101418; }
 .ipsview-mode #live-view {
     display: flex;
@@ -82,6 +85,11 @@ dd { margin: 0; white-space: pre-line; }
 .ipsview-mode #player { display: flex; flex-direction: column; min-height: 0; }
 .ipsview-mode #player:has(#stream:not([hidden])) { min-height: min(4rem, 20cqh); }
 .ipsview-mode #stream { min-height: 0; max-height: none; }
+/* Keep wrapped PTZ controls in the normal flow above the alarms. */
+.ipsview-mode #live-view:has(#ptz-controls:not([hidden])) { max-height: none; }
+.ipsview-mode #live-view:has(#ptz-controls:not([hidden])) #stream {
+    max-height: max(4rem, calc(100cqh - 14rem));
+}
 article { border-top: 1px solid; padding-block: .6rem; }
 article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
 a { color: inherit; }
