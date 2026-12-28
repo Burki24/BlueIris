@@ -11,8 +11,9 @@
 <body>
 <main id="blueiris">
     <nav id="view-switch" data-symc-tile-toolbar aria-label="Blue Iris view">
-        <button id="overview" type="button" aria-pressed="true" data-text="Overview"></button>
-        <button id="settings" type="button" aria-pressed="false" data-text="Settings"></button>
+        <button id="overview" type="button" aria-pressed="true" aria-controls="details" data-text="Overview"></button>
+        <button id="information" type="button" aria-pressed="false" aria-controls="summary" data-text="Information"></button>
+        <button id="settings" type="button" aria-pressed="false" aria-controls="preferences" data-text="Settings"></button>
         <label id="camera-select" hidden><span data-text="Camera"></span> <select id="cameras"></select></label>
     </nav>
     <p id="feedback" aria-live="polite"></p>
@@ -42,20 +43,22 @@
                 </div>
             </section>
             <section id="details" hidden>
-                <h1 id="camera-name"></h1>
-                <div id="player">
-                    <img id="stream" alt="Live view" hidden>
-                    <p id="stream-status" aria-live="polite"></p>
+                <div id="live-view">
+                    <h1 id="camera-name"></h1>
+                    <div id="player">
+                        <img id="stream" alt="Live view" hidden>
+                        <p id="stream-status" aria-live="polite"></p>
+                    </div>
+                    <div class="controls">
+                        <button type="button" id="play" data-text="Start live view" hidden></button>
+                        <button type="button" id="stop" data-text="Stop live view" hidden></button>
+                        <button type="button" id="native" data-text="Open native stream" hidden></button>
+                        <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
+                        <button type="button" id="record" hidden></button>
+                        <button type="button" id="snapshot" data-text="Fetch snapshot" hidden></button>
+                    </div>
+                    <p id="camera-status"></p>
                 </div>
-                <div class="controls">
-                    <button type="button" id="play" data-text="Start live view" hidden></button>
-                    <button type="button" id="stop" data-text="Stop live view" hidden></button>
-                    <button type="button" id="native" data-text="Open native stream" hidden></button>
-                    <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
-                    <button type="button" id="record" hidden></button>
-                    <button type="button" id="snapshot" data-text="Fetch snapshot" hidden></button>
-                </div>
-                <p id="camera-status"></p>
                 <section id="alerts" hidden>
                     <h2 data-text="Recent alerts"></h2>
                     <div id="alert-list"></div>

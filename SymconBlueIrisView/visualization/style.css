@@ -73,7 +73,15 @@ dd { margin: 0; white-space: pre-line; }
 #preferences h2, #profile-status { flex-basis: 100%; margin: 0; }
 #player { margin-block: .5rem; }
 #stream { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: #101418; }
-.ipsview-mode #stream { max-height: max(7rem, calc(100cqh - 6rem)); }
+.ipsview-mode #live-view {
+    display: flex;
+    flex-direction: column;
+    max-height: max(11rem, 100cqh);
+}
+.ipsview-mode #live-view > :not(#player), .ipsview-mode #stream-status { flex: none; }
+.ipsview-mode #player { display: flex; flex-direction: column; min-height: 0; }
+.ipsview-mode #player:has(#stream:not([hidden])) { min-height: min(4rem, 20cqh); }
+.ipsview-mode #stream { min-height: 0; max-height: none; }
 article { border-top: 1px solid; padding-block: .6rem; }
 article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
 a { color: inherit; }

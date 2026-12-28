@@ -10,7 +10,7 @@ const pending = new Map();
 const requestScope = Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-');
 let requestNumber = 0;
 let selected = 0;
-let settingsOpen = false;
+let page = 'cameras';
 let streamOnOpen = true;
 let settingsCamera = 0;
 let cameraDraft = null;
@@ -101,7 +101,7 @@ async function refresh() {
         const result = await send('status', camera);
         if (disposed || selectionRevision !== revision || statusRevision !== request) return;
         render(result.state);
-        if (streamOnOpen && result.state.detail?.live && !settingsOpen && !document.hidden) {
+        if (streamOnOpen && page === 'cameras' && result.state.detail?.live && !document.hidden) {
             streamOnOpen = false;
             await playStream();
         }
@@ -131,23 +131,21 @@ function setOptions(select, entries, value) {
 
 function render(state) {
     latestState = state;
-    const detail = settingsOpen ? null : state.detail;
+    const detail = page === 'cameras' ? state.detail : null;
     byId('feedback').textContent = state.ready ? '' : t('Select a system instance with a connected Blue Iris gateway.');
-    byId('summary').hidden = !state.ready || settingsOpen || selected !== 0;
-    byId('preferences').hidden = !settingsOpen || !state.ready;
+    byId('summary').hidden = page !== 'information' || !state.ready;
+    byId('preferences').hidden = page !== 'settings' || !state.ready;
     byId('details').hidden = !detail;
     byId('camera-select').hidden = !state.cameras?.length;
-    byId('settings').setAttribute('aria-pressed', String(settingsOpen));
-    byId('overview').setAttribute('aria-pressed', String(!settingsOpen && selected === 0));
     renderCameraList(state.cameras ?? []);
-    if (!settingsOpen && selected === 0 && state.ready) renderSummary(state);
-    if (settingsOpen && state.ready) renderSettings(state);
+    if (!byId('summary').hidden) renderSummary(state);
+    if (!byId('preferences').hidden) renderSettings(state);
     if (detail) {
         if (!detail.live && streaming) stopStream();
         renderDetails(detail);
     } else {
         if (streaming) stopStream();
-        if (!settingsOpen && selected !== 0 && state.ready) {
+        if (page === 'cameras' && selected !== 0 && state.ready) {
             byId('feedback').textContent = t('The selected camera is unavailable.');
         }
     }
@@ -179,7 +177,7 @@ function renderSummary(state) {
 }
 
 function renderCameraList(cameras) {
-    setOptions(byId('cameras'), [[0, t('Choose a camera')], ...cameras.map(c => [c.id, c.name])], settingsOpen ? 0 : selected);
+    setOptions(byId('cameras'), [[0, t('Choose a camera')], ...cameras.map(c => [c.id, c.name])], selected);
     const list = byId('camera-list');
     const entries = cameras.map(camera => [camera.id, camera.name + (camera.enabled === false ? ' · ' + t('Disabled')
         : camera.loss === true ? ' · ' + t('No signal') : camera.on === false ? ' · ' + t('Unavailable') : '')]);
@@ -192,13 +190,13 @@ function renderCameraList(cameras) {
             button.type = 'button';
             button.dataset.camera = id;
             button.textContent = label;
-            button.addEventListener('click', () => select(id));
+            button.addEventListener('click', () => navigate('cameras', id));
             item.append(button);
             return item;
         }));
     }
     for (const button of list.querySelectorAll('button')) {
-        button.setAttribute('aria-pressed', String(!settingsOpen && Number(button.dataset.camera) === selected));
+        button.setAttribute('aria-pressed', String(page === 'cameras' && Number(button.dataset.camera) === selected));
     }
 }
 
@@ -291,7 +289,7 @@ async function playStream() {
     const camera = detail?.id;
     const request = streamRequest;
     const message = byId('stream-status');
-    if (settingsOpen || !detail?.live) {
+    if (page !== 'cameras' || !detail?.live) {
         message.textContent = t('No compatible live stream is configured.');
         return;
     }
@@ -320,19 +318,22 @@ async function playStream() {
     }
 }
 
-async function select(camera, preferences = false) {
-    if (camera === selected && preferences === settingsOpen) return;
-    if (preferences && selected !== 0) settingsCamera = selected;
-    settingsOpen = preferences;
-    streamOnOpen = !settingsOpen;
+async function navigate(nextPage, camera = 0) {
+    if (camera === selected && nextPage === page) return;
+    if (nextPage === 'settings' && selected !== 0) settingsCamera = selected;
+    page = nextPage;
+    streamOnOpen = page === 'cameras';
     selected = camera;
     ++selectionRevision;
     cameraDraft = null;
     profileDraft = null;
     stopStream();
-    byId('summary').hidden = settingsOpen || camera !== 0;
+    byId('overview').setAttribute('aria-pressed', String(page === 'cameras' && camera === 0));
+    byId('information').setAttribute('aria-pressed', String(page === 'information'));
+    byId('settings').setAttribute('aria-pressed', String(page === 'settings'));
+    byId('summary').hidden = true;
     byId('details').hidden = true;
-    byId('preferences').hidden = !settingsOpen;
+    byId('preferences').hidden = true;
     if (config.mode === 'ipsview') byId('layout').scrollTop = 0;
     else window.scrollTo(0, 0);
     await refresh();
@@ -366,9 +367,10 @@ picture.addEventListener('error', () => {
     stopStream();
     byId('stream-status').textContent = t('Live stream could not be opened.');
 });
-byId('overview').addEventListener('click', () => select(0));
-byId('settings').addEventListener('click', () => select(0, true));
-byId('cameras').addEventListener('change', event => select(Number(event.target.value)));
+byId('overview').addEventListener('click', () => navigate('cameras'));
+byId('information').addEventListener('click', () => navigate('information'));
+byId('settings').addEventListener('click', () => navigate('settings'));
+byId('cameras').addEventListener('change', event => navigate('cameras', Number(event.target.value)));
 byId('play').addEventListener('click', () => { streamOnOpen = false; playStream(); });
 byId('stop').addEventListener('click', () => { streamOnOpen = false; stopStream(); });
 byId('native').addEventListener('click', () => {

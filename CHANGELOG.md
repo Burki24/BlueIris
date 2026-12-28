@@ -6,7 +6,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
-- Die optionale Blue-Iris-Ansicht zeigt den Systemstatus und den Sammelstream **Alle Kameras** zusammen in der Übersicht. Die Kameraauswahl öffnet das jeweilige Einzelbild. Unter **Einstellungen** lassen sich bei Freigabe Profile wählen oder halten, der Zeitplan fortsetzen und einzelne Kameras aktivieren oder deaktivieren.
+- Die optionale Blue-Iris-Ansicht zeigt den Sammelstream **Alle Kameras** in der Übersicht und den Systemstatus im Reiter **Informationen**. Die Kameraauswahl öffnet das jeweilige Einzelbild. Unter **Einstellungen** lassen sich bei Freigabe Profile wählen oder halten, der Zeitplan fortsetzen und einzelne Kameras aktivieren oder deaktivieren.
 - Die Bibliothek wird im GitHub-Repository [Burki24/BlueIris](https://github.com/Burki24/BlueIris) weitergeführt. Als Autoren sind Swen Babenschneider und Burkhard Kneiseler aufgeführt.
 - Gateway und MJPEG-Stream unterstützen HTTPS mit Zertifikatsprüfung. Ein öffentliches PEM-Zertifikat für die HTTPS-API und die MJPEG-Prüfung lässt sich im Gateway-Formular importieren und mit **Übernehmen** speichern.
 - Einzelkameras und Sammelansichten haben bei HTTPS getrennte Medien für RTSPS in der Symcon-Kachel und HTTPS-MJPEG in IPSView.
@@ -20,7 +20,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Fixes
 
-- Die Blue-Iris-Ansicht nutzt in IPSView die verfügbare Breite und Höhe ihrer HTML-Box. In schmalen Boxen rückt die Kameraauswahl nach oben. Bei wenig Höhe bleiben die Bedienelemente durch Scrollen erreichbar.
+- Die Blue-Iris-Ansicht nutzt in IPSView die verfügbare Breite und Höhe ihrer HTML-Box. Das Livebild berücksichtigt den Platz für Überschrift und Bedienelemente. In schmalen Boxen rückt die Kameraauswahl nach oben. Bei sehr wenig Höhe bleiben die Bedienelemente durch Scrollen erreichbar.
 - HTTP- und HTTPS-Anfragen des Moduls senden einen User-Agent, damit Blue Iris die Verbindung nicht wegen eines fehlenden Headers sperrt.
 - Die **Blue Iris Ansicht** erscheint einmal in der Instanzauswahl. Im Bereich **IPSView** lässt sich ihre HTML-Ausgabe für IPSView aktivieren.
 - Beim Wechsel zwischen Einzelkamera und Sammelstream wartet die Blue-Iris-Ansicht nach dem Schließen des Livebilds kurz auf die Freigabe der bisherigen Verbindung durch den Symcon-Medienproxy.

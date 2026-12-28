@@ -11,10 +11,11 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 
 ## Bedienung
 
-- **Übersicht** zeigt Verbindung, Profil, Kameras ohne Signal, Warnungen und Speicherstatus. Darunter öffnet sich **Alle Kameras** als Sammelstream der Blue-Iris-Gruppe `Index`, sofern das Stream-Medium eingerichtet ist.
+- **Übersicht** zeigt **Alle Kameras** als Sammelstream der Blue-Iris-Gruppe `Index`, sofern das Stream-Medium eingerichtet ist. In IPSView passt sich das Livebild unter Beibehaltung seines Seitenverhältnisses an den Platz in der HTML-Box an.
+- **Informationen** zeigt Verbindung, letzte erfolgreiche Verbindung, Profil, Kameras ohne Signal, Warnungen und Speicherstatus.
 - Wähle eine Kamera in der Liste oder bei schmaler Ausgabe über die Kameraauswahl. Die Einzelansicht zeigt Livebild, Status und die optionale Ausgabe **Letzte Alarme**. Je nach Freigabe stehen Standbild, 15-Minuten-Pause und manuelle Aufnahme zur Verfügung.
 - Unter **Einstellungen** kannst du ein Blue-Iris-Profil temporär wählen, halten oder den Zeitplan fortsetzen. Wähle für Änderungen an einer Kamera das Ziel aus und verwende **Übernehmen**. Blue Iris muss die Aktivierung oder Deaktivierung bestätigen. Die Steuerung erfordert die jeweilige Freigabe und ein berechtigtes Blue-Iris-Konto.
-- Beim Wechsel entfernt die Ansicht das bisherige Livebild sofort und gibt dem Symcon-Medienproxy vier Sekunden Zeit, die Verbindung zu schließen. In den Einstellungen endet das Livebild.
+- Beim Wechsel entfernt die Ansicht das bisherige Livebild sofort und gibt dem Symcon-Medienproxy vier Sekunden Zeit, die Verbindung zu schließen. Beim Öffnen von **Informationen** oder **Einstellungen** endet das Livebild.
 - Das eingebettete Livebild verwendet das vorhandene MJPEG-Medium über den Symcon-Medienproxy. Die Kachel bietet für ein vorhandenes RTSP/RTSPS-Medium zusätzlich **Nativen Stream öffnen** an. Beim Öffnen endet das eingebettete Livebild.
 
 Die Ansicht verwendet vorhandene Instanzen und Medien. Eine Änderung der Blue-Iris-Verbindung oder der Zuordnung bestehender Medien ist für die Einrichtung der Ansicht nicht erforderlich.
