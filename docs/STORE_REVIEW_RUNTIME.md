@@ -33,3 +33,7 @@ Die Scrollprüfung deckt die Symcon-Kachel im Browser ab. Für die Alarmübersic
 ## Rückkehr zum Ausgangszustand beim Upgrade-Test
 
 Beim vorübergehenden Laden des Store-Pakets wurden Einstellungen zweier vorhandener Testinstanzen zurückgesetzt. Nach dem erneuten Laden von `dev` wurden diese Werte wiederhergestellt. Die Prüfsummen aller fünf vorhandenen BlueIris-Instanzkonfigurationen stimmten wieder mit dem Ausgangszustand überein. Die temporären Testobjekte und lokalen Testdienste wurden entfernt. Die Arbeiten fanden auf dem Testsystem statt. Das Produktivsystem und der Store-Eintrag blieben unverändert.
+
+## Blue-Iris-Ansicht im nächsten Beta-Update
+
+Für den Funktionsstand `d0443a8` wurden im Browser mit synthetischen Testdaten vier Boxgrößen, der Reiterwechsel und das Beenden des Livebilds beim Wechsel zu **Informationen** geprüft. In schmalen Boxen ließ sich der überlaufende Inhalt in beide Richtungen mit dem Mausrad scrollen. Am 28.12.2026 bestätigte der Anwender in der nativen IPSView-App, dass **Alle Kameras** vollständig in die HTML-Box passt und der Stoppknopf sowie der Reiter **Informationen** sichtbar sind.
