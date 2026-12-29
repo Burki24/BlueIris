@@ -95,7 +95,8 @@ dd { margin: 0; white-space: pre-line; }
     background: #101418;
     transform: translate(var(--image-pan-x, 0px), var(--image-pan-y, 0px)) scale(var(--image-zoom-factor, 1));
 }
-#stream.is-pannable { cursor: grab; touch-action: none; user-select: none; }
+#stream.is-zoomable { touch-action: none; user-select: none; }
+#stream.is-pannable { cursor: grab; }
 #stream.is-dragging { cursor: grabbing; }
 .ipsview-mode #live-view {
     display: flex;

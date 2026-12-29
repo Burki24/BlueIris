@@ -13,6 +13,7 @@ const ptzPreset = byId('ptz-preset');
 const mobileCameraSections = byId('camera-sections-mobile');
 const imageZoomStep = .25;
 const maxImageZoom = 3;
+const imageWheelSensitivity = 500;
 // The Symcon media proxy keeps the upstream open briefly after the image is detached.
 const proxyReleaseDelay = 4000;
 const pending = new Map();
@@ -38,7 +39,7 @@ let disposed = false;
 let imageZoom = 1;
 let imagePanX = 0;
 let imagePanY = 0;
-let imageDrag = null;
+const imagePointers = new Map();
 
 for (const element of document.querySelectorAll('[data-text]')) {
     element.textContent = t(element.dataset.text);
@@ -322,25 +323,34 @@ function setImagePan(x, y) {
     picture.style.setProperty('--image-pan-y', imagePanY + 'px');
 }
 
-function finishImageDrag() {
-    if (!imageDrag) return;
-    const pointerId = imageDrag.id;
-    imageDrag = null;
+function clearImagePointers() {
+    const ids = [...imagePointers.keys()];
+    imagePointers.clear();
     picture.classList.remove('is-dragging');
-    if (picture.hasPointerCapture(pointerId)) picture.releasePointerCapture(pointerId);
+    for (const id of ids) {
+        if (picture.hasPointerCapture(id)) picture.releasePointerCapture(id);
+    }
 }
 
-function setImageZoom(factor) {
+function imageAnchor(x, y) {
+    const frame = imageFrame.getBoundingClientRect();
+    return {
+        x: ((x - frame.left) / frame.width - .5) * imageFrame.clientWidth,
+        y: ((y - frame.top) / frame.height - .5) * imageFrame.clientHeight
+    };
+}
+
+function setImageZoom(factor, from = {x: 0, y: 0}, to = from) {
     const previousZoom = imageZoom;
     imageZoom = Math.min(maxImageZoom, Math.max(1, factor));
     picture.style.setProperty('--image-zoom-factor', String(imageZoom));
     picture.classList.toggle('is-pannable', imageZoom > 1);
+    picture.classList.toggle('is-dragging', imageZoom > 1 && imagePointers.size > 0);
     if (imageZoom === 1) {
-        finishImageDrag();
         setImagePan(0, 0);
     } else {
         const ratio = imageZoom / previousZoom;
-        setImagePan(imagePanX * ratio, imagePanY * ratio);
+        setImagePan(to.x + (imagePanX - from.x) * ratio, to.y + (imagePanY - from.y) * ratio);
     }
     zoomIn.disabled = imageZoom === maxImageZoom;
     zoomOut.disabled = zoomReset.disabled = imageZoom === 1;
@@ -355,6 +365,8 @@ function stopStream() {
     }
     picture.hidden = true;
     zoomControls.hidden = true;
+    picture.classList.remove('is-zoomable');
+    clearImagePointers();
     setImageZoom(1);
     byId('play').hidden = !latestState?.detail?.live;
     byId('stop').hidden = true;
@@ -446,28 +458,49 @@ async function control(action, value, camera = selected) {
 picture.addEventListener('load', () => {
     byId('stream-status').textContent = '';
     zoomControls.hidden = picture.hidden || latestState?.detail?.group !== false;
+    picture.classList.toggle('is-zoomable', !zoomControls.hidden);
     if (imageZoom > 1) setImagePan(imagePanX, imagePanY);
 });
 new ResizeObserver(() => {
     if (imageZoom > 1) setImagePan(imagePanX, imagePanY);
 }).observe(imageFrame);
 picture.addEventListener('pointerdown', event => {
-    if (imageZoom === 1 || imageDrag || !event.isPrimary || event.button !== 0) return;
+    if (zoomControls.hidden || event.button !== 0 || imagePointers.size === 2) return;
+    const first = imagePointers.values().next().value;
+    if (first && (first.type !== 'touch' || event.pointerType !== 'touch')) return;
+    if (event.pointerType !== 'touch' && imageZoom === 1) return;
     picture.setPointerCapture(event.pointerId);
-    imageDrag = {id: event.pointerId, x: event.clientX, y: event.clientY};
-    picture.classList.add('is-dragging');
+    imagePointers.set(event.pointerId, {type: event.pointerType, x: event.clientX, y: event.clientY});
+    picture.classList.toggle('is-dragging', imageZoom > 1);
 });
 picture.addEventListener('pointermove', event => {
-    if (imageDrag?.id !== event.pointerId) return;
-    setImagePan(imagePanX + event.clientX - imageDrag.x, imagePanY + event.clientY - imageDrag.y);
-    imageDrag.x = event.clientX;
-    imageDrag.y = event.clientY;
+    const previous = imagePointers.get(event.pointerId);
+    if (!previous) return;
+    const {clientX: x, clientY: y} = event;
+    const other = [...imagePointers].find(([id]) => id !== event.pointerId)?.[1];
+    imagePointers.set(event.pointerId, {type: previous.type, x, y});
+    if (other) {
+        const distance = Math.hypot(previous.x - other.x, previous.y - other.y);
+        if (distance === 0) return;
+        const nextDistance = Math.hypot(x - other.x, y - other.y);
+        const from = imageAnchor((previous.x + other.x) / 2, (previous.y + other.y) / 2);
+        const to = imageAnchor((x + other.x) / 2, (y + other.y) / 2);
+        setImageZoom(imageZoom * nextDistance / distance, from, to);
+    } else if (imageZoom > 1) {
+        setImagePan(imagePanX + x - previous.x, imagePanY + y - previous.y);
+    }
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     picture.addEventListener(type, event => {
-        if (imageDrag?.id === event.pointerId) finishImageDrag();
+        if (imagePointers.delete(event.pointerId) && imagePointers.size === 0) picture.classList.remove('is-dragging');
     });
 }
+window.SymconVisualizationInteraction?.registerWheelRegion(imageFrame, event => {
+    if (zoomControls.hidden || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return false;
+    const anchor = imageAnchor(event.clientX, event.clientY);
+    setImageZoom(imageZoom * Math.exp(-event.deltaY / imageWheelSensitivity), anchor);
+    return true;
+});
 picture.addEventListener('error', () => {
     if (!picture.hasAttribute('src')) return;
     stopStream();

@@ -6,6 +6,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- Der digitale Zoom im Einzelbild lässt sich in der Symcon-Kachel und in IPSView auch mit dem Mausrad oder einer Zwei-Finger-Geste bedienen.
 - In der Symcon-Kachel und in IPSView hat jede Einzelkamera die Unterpunkte **Livebild** und **Aufnahmen**. Die letzten Alarmclips stehen unter **Aufnahmen**. Beim Öffnen endet der Live-Stream.
 - Der vergrößerte Livebild-Ausschnitt lässt sich in der Symcon-Kachel und in IPSView mit der Maus oder per Touch verschieben.
 - Das Livebild einer Einzelkamera lässt sich in der Symcon-Kachel und in IPSView direkt im Bild digital vergrößern, verkleinern und zurücksetzen.
