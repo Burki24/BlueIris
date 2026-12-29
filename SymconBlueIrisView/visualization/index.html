@@ -46,7 +46,14 @@
                 <div id="live-view">
                     <h1 id="camera-name"></h1>
                     <div id="player">
-                        <img id="stream" alt="Live view" hidden>
+                        <div id="image-frame">
+                            <img id="stream" alt="Live view" hidden>
+                            <div id="image-zoom" class="controls" role="group" data-label="Image zoom" hidden>
+                                <button type="button" id="image-zoom-in" data-label="Enlarge live image">+</button>
+                                <button type="button" id="image-zoom-out" data-label="Reduce live image" disabled>−</button>
+                                <button type="button" id="image-zoom-reset" data-text="Reset image zoom" disabled></button>
+                            </div>
+                        </div>
                         <p id="stream-status" aria-live="polite"></p>
                     </div>
                     <fieldset id="ptz-controls" hidden>

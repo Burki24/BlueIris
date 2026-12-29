@@ -4,7 +4,13 @@ const config = window.SYMC_VISUALIZATION;
 const t = key => config.translations?.[key] ?? key;
 const byId = id => document.getElementById(id);
 const picture = byId('stream');
+const zoomControls = byId('image-zoom');
+const zoomIn = byId('image-zoom-in');
+const zoomOut = byId('image-zoom-out');
+const zoomReset = byId('image-zoom-reset');
 const ptzPreset = byId('ptz-preset');
+const imageZoomStep = .25;
+const maxImageZoom = 3;
 // The Symcon media proxy keeps the upstream open briefly after the image is detached.
 const proxyReleaseDelay = 4000;
 const pending = new Map();
@@ -26,9 +32,13 @@ let latestState;
 let currentAlerts = '';
 let controlPending = false;
 let disposed = false;
+let imageZoom = 1;
 
 for (const element of document.querySelectorAll('[data-text]')) {
     element.textContent = t(element.dataset.text);
+}
+for (const element of document.querySelectorAll('[data-label]')) {
+    element.setAttribute('aria-label', t(element.dataset.label));
 }
 picture.alt = t('Live view');
 byId('view-switch').setAttribute('aria-label', t('Blue Iris view'));
@@ -272,6 +282,13 @@ function renderAlerts(html) {
     if (html && list.childElementCount === 0) list.textContent = t('No recent alerts');
 }
 
+function setImageZoom(factor) {
+    imageZoom = Math.min(maxImageZoom, Math.max(1, factor));
+    picture.style.setProperty('--image-zoom-factor', String(imageZoom));
+    zoomIn.disabled = imageZoom === maxImageZoom;
+    zoomOut.disabled = zoomReset.disabled = imageZoom === 1;
+}
+
 function stopStream() {
     streamRequest++;
     streaming = false;
@@ -280,6 +297,8 @@ function stopStream() {
         proxyReleaseAt = performance.now() + proxyReleaseDelay;
     }
     picture.hidden = true;
+    zoomControls.hidden = true;
+    setImageZoom(1);
     byId('play').hidden = !latestState?.detail?.live;
     byId('stop').hidden = true;
     byId('stream-status').textContent = '';
@@ -366,7 +385,10 @@ async function control(action, value, camera = selected) {
     }
 }
 
-picture.addEventListener('load', () => { byId('stream-status').textContent = ''; });
+picture.addEventListener('load', () => {
+    byId('stream-status').textContent = '';
+    zoomControls.hidden = picture.hidden || latestState?.detail?.group !== false;
+});
 picture.addEventListener('error', () => {
     if (!picture.hasAttribute('src')) return;
     stopStream();
@@ -378,6 +400,9 @@ byId('settings').addEventListener('click', () => navigate('settings'));
 byId('cameras').addEventListener('change', event => navigate('cameras', Number(event.target.value)));
 byId('play').addEventListener('click', () => { streamOnOpen = false; playStream(); });
 byId('stop').addEventListener('click', () => { streamOnOpen = false; stopStream(); });
+zoomIn.addEventListener('click', () => setImageZoom(imageZoom + imageZoomStep));
+zoomOut.addEventListener('click', () => setImageZoom(imageZoom - imageZoomStep));
+zoomReset.addEventListener('click', () => setImageZoom(1));
 byId('native').addEventListener('click', () => {
     const media = latestState?.detail?.native;
     if (!media || typeof window.openObject !== 'function') return;
