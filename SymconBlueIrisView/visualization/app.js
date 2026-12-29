@@ -4,6 +4,7 @@ const config = window.SYMC_VISUALIZATION;
 const t = key => config.translations?.[key] ?? key;
 const byId = id => document.getElementById(id);
 const picture = byId('stream');
+const imageFrame = byId('image-frame');
 const zoomControls = byId('image-zoom');
 const zoomIn = byId('image-zoom-in');
 const zoomOut = byId('image-zoom-out');
@@ -33,6 +34,9 @@ let currentAlerts = '';
 let controlPending = false;
 let disposed = false;
 let imageZoom = 1;
+let imagePanX = 0;
+let imagePanY = 0;
+let imageDrag = null;
 
 for (const element of document.querySelectorAll('[data-text]')) {
     element.textContent = t(element.dataset.text);
@@ -282,9 +286,39 @@ function renderAlerts(html) {
     if (html && list.childElementCount === 0) list.textContent = t('No recent alerts');
 }
 
+function setImagePan(x, y) {
+    // Count only the fitted image, excluding the black bars from object-fit: contain.
+    const fit = picture.naturalWidth && picture.naturalHeight
+        ? Math.min(picture.clientWidth / picture.naturalWidth, picture.clientHeight / picture.naturalHeight)
+        : 0;
+    const maxX = Math.max(0, (picture.naturalWidth * fit * imageZoom - imageFrame.clientWidth) / 2);
+    const maxY = Math.max(0, (picture.naturalHeight * fit * imageZoom - imageFrame.clientHeight) / 2);
+    imagePanX = Math.max(-maxX, Math.min(maxX, x));
+    imagePanY = Math.max(-maxY, Math.min(maxY, y));
+    picture.style.setProperty('--image-pan-x', imagePanX + 'px');
+    picture.style.setProperty('--image-pan-y', imagePanY + 'px');
+}
+
+function finishImageDrag() {
+    if (!imageDrag) return;
+    const pointerId = imageDrag.id;
+    imageDrag = null;
+    picture.classList.remove('is-dragging');
+    if (picture.hasPointerCapture(pointerId)) picture.releasePointerCapture(pointerId);
+}
+
 function setImageZoom(factor) {
+    const previousZoom = imageZoom;
     imageZoom = Math.min(maxImageZoom, Math.max(1, factor));
     picture.style.setProperty('--image-zoom-factor', String(imageZoom));
+    picture.classList.toggle('is-pannable', imageZoom > 1);
+    if (imageZoom === 1) {
+        finishImageDrag();
+        setImagePan(0, 0);
+    } else {
+        const ratio = imageZoom / previousZoom;
+        setImagePan(imagePanX * ratio, imagePanY * ratio);
+    }
     zoomIn.disabled = imageZoom === maxImageZoom;
     zoomOut.disabled = zoomReset.disabled = imageZoom === 1;
 }
@@ -388,7 +422,28 @@ async function control(action, value, camera = selected) {
 picture.addEventListener('load', () => {
     byId('stream-status').textContent = '';
     zoomControls.hidden = picture.hidden || latestState?.detail?.group !== false;
+    if (imageZoom > 1) setImagePan(imagePanX, imagePanY);
 });
+new ResizeObserver(() => {
+    if (imageZoom > 1) setImagePan(imagePanX, imagePanY);
+}).observe(imageFrame);
+picture.addEventListener('pointerdown', event => {
+    if (imageZoom === 1 || imageDrag || !event.isPrimary || event.button !== 0) return;
+    picture.setPointerCapture(event.pointerId);
+    imageDrag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    picture.classList.add('is-dragging');
+});
+picture.addEventListener('pointermove', event => {
+    if (imageDrag?.id !== event.pointerId) return;
+    setImagePan(imagePanX + event.clientX - imageDrag.x, imagePanY + event.clientY - imageDrag.y);
+    imageDrag.x = event.clientX;
+    imageDrag.y = event.clientY;
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    picture.addEventListener(type, event => {
+        if (imageDrag?.id === event.pointerId) finishImageDrag();
+    });
+}
 picture.addEventListener('error', () => {
     if (!picture.hasAttribute('src')) return;
     stopStream();

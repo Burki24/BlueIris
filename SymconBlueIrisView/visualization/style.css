@@ -78,8 +78,9 @@ dd { margin: 0; white-space: pre-line; }
     inset-inline: .35rem;
     inset-block-end: .35rem;
     justify-content: flex-end;
+    pointer-events: none;
 }
-#image-zoom button { min-inline-size: var(--symc-responsive-touch-target, 44px); }
+#image-zoom button { min-inline-size: var(--symc-responsive-touch-target, 44px); pointer-events: auto; }
 #ptz-controls { min-inline-size: 0; border: 0; padding: 0; margin: 0 0 .45rem; }
 #ptz-controls legend { font-weight: 600; padding: 0; margin-block-end: .35rem; }
 #ptz-status { margin-block: .25rem 0; min-height: 1.25em; }
@@ -90,8 +91,10 @@ dd { margin: 0; white-space: pre-line; }
     max-height: 65vh;
     object-fit: contain;
     background: #101418;
-    transform: scale(var(--image-zoom-factor, 1));
+    transform: translate(var(--image-pan-x, 0px), var(--image-pan-y, 0px)) scale(var(--image-zoom-factor, 1));
 }
+#stream.is-pannable { cursor: grab; touch-action: none; user-select: none; }
+#stream.is-dragging { cursor: grabbing; }
 .ipsview-mode #live-view {
     display: flex;
     flex-direction: column;
