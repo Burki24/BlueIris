@@ -13,7 +13,8 @@ const ptzPreset = byId('ptz-preset');
 const mobileCameraSections = byId('camera-sections-mobile');
 const imageZoomStep = .25;
 const maxImageZoom = 3;
-const imageWheelSensitivity = 500;
+const imageWheelStepDelta = 120;
+const imageWheelZoomFactor = 1.05;
 // The Symcon media proxy keeps the upstream open briefly after the image is detached.
 const proxyReleaseDelay = 4000;
 const pending = new Map();
@@ -497,8 +498,9 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 }
 window.SymconVisualizationInteraction?.registerWheelRegion(imageFrame, event => {
     if (zoomControls.hidden || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return false;
+    const steps = Math.max(-1, Math.min(1, -event.deltaY / imageWheelStepDelta));
     const anchor = imageAnchor(event.clientX, event.clientY);
-    setImageZoom(imageZoom * Math.exp(-event.deltaY / imageWheelSensitivity), anchor);
+    setImageZoom(imageZoom * imageWheelZoomFactor ** steps, anchor);
     return true;
 });
 picture.addEventListener('error', () => {
