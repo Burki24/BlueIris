@@ -10,6 +10,7 @@ const zoomIn = byId('image-zoom-in');
 const zoomOut = byId('image-zoom-out');
 const zoomReset = byId('image-zoom-reset');
 const ptzPreset = byId('ptz-preset');
+const mobileCameraSections = byId('camera-sections-mobile');
 const imageZoomStep = .25;
 const maxImageZoom = 3;
 // The Symcon media proxy keeps the upstream open briefly after the image is detached.
@@ -19,6 +20,7 @@ const requestScope = Array.from(crypto.getRandomValues(new Uint32Array(2))).join
 let requestNumber = 0;
 let selected = 0;
 let page = 'cameras';
+let cameraSection = 'live';
 let streamOnOpen = true;
 let settingsCamera = 0;
 let cameraDraft = null;
@@ -30,7 +32,7 @@ let streamRequest = 0;
 let proxyReleaseAt = 0;
 let streaming = false;
 let latestState;
-let currentAlerts = '';
+let currentAlerts;
 let controlPending = false;
 let disposed = false;
 let imageZoom = 1;
@@ -43,6 +45,13 @@ for (const element of document.querySelectorAll('[data-text]')) {
 }
 for (const element of document.querySelectorAll('[data-label]')) {
     element.setAttribute('aria-label', t(element.dataset.label));
+}
+const sidebarCameraSections = mobileCameraSections.cloneNode(true);
+sidebarCameraSections.removeAttribute('id');
+for (const sections of [mobileCameraSections, sidebarCameraSections]) {
+    for (const button of sections.querySelectorAll('[data-camera-section]')) {
+        button.addEventListener('click', () => navigate('cameras', selected, button.dataset.cameraSection));
+    }
 }
 picture.alt = t('Live view');
 byId('view-switch').setAttribute('aria-label', t('Blue Iris view'));
@@ -116,7 +125,7 @@ async function refresh() {
         const result = await send('status', camera);
         if (disposed || selectionRevision !== revision || statusRevision !== request) return;
         render(result.state);
-        if (streamOnOpen && page === 'cameras' && result.state.detail?.live && !document.hidden) {
+        if (streamOnOpen && page === 'cameras' && cameraSection === 'live' && result.state.detail?.live && !document.hidden) {
             streamOnOpen = false;
             await playStream();
         }
@@ -147,15 +156,25 @@ function setOptions(select, entries, value) {
 function render(state) {
     latestState = state;
     const detail = page === 'cameras' ? state.detail : null;
+    const individual = detail?.group === false;
+    const recordings = individual && cameraSection === 'recordings';
     byId('feedback').textContent = state.ready ? '' : t('Select a system instance with a connected Blue Iris gateway.');
     byId('summary').hidden = page !== 'information' || !state.ready;
     byId('preferences').hidden = page !== 'settings' || !state.ready;
     byId('details').hidden = !detail;
+    byId('live-view').hidden = !detail || recordings;
+    byId('alerts').hidden = !recordings;
     byId('camera-select').hidden = !state.cameras?.length;
-    renderCameraList(state.cameras ?? []);
+    renderCameraList(state.cameras ?? [], individual);
     if (!byId('summary').hidden) renderSummary(state);
     if (!byId('preferences').hidden) renderSettings(state);
-    if (detail) {
+    if (recordings) {
+        byId('recordings-camera-name').textContent = detail.name;
+        if (detail.alerts !== currentAlerts) {
+            currentAlerts = detail.alerts;
+            renderAlerts(detail.alerts);
+        }
+    } else if (detail) {
         if (!detail.live && streaming) stopStream();
         renderDetails(detail);
     } else {
@@ -191,7 +210,7 @@ function renderSummary(state) {
     }
 }
 
-function renderCameraList(cameras) {
+function renderCameraList(cameras, individual) {
     setOptions(byId('cameras'), [[0, t('Choose a camera')], ...cameras.map(c => [c.id, c.name])], selected);
     const list = byId('camera-list');
     const entries = cameras.map(camera => [camera.id, camera.name + (camera.enabled === false ? ' · ' + t('Disabled')
@@ -210,8 +229,17 @@ function renderCameraList(cameras) {
             return item;
         }));
     }
-    for (const button of list.querySelectorAll('button')) {
+    for (const button of list.querySelectorAll('[data-camera]')) {
         button.setAttribute('aria-pressed', String(page === 'cameras' && Number(button.dataset.camera) === selected));
+    }
+    const activeCamera = individual ? list.querySelector('[data-camera][aria-pressed="true"]')?.parentElement : null;
+    if (activeCamera && activeCamera !== sidebarCameraSections.parentElement) activeCamera.append(sidebarCameraSections);
+    sidebarCameraSections.hidden = !activeCamera;
+    mobileCameraSections.hidden = !individual;
+    for (const sections of [mobileCameraSections, sidebarCameraSections]) {
+        for (const button of sections.querySelectorAll('[data-camera-section]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.cameraSection === cameraSection));
+        }
     }
 }
 
@@ -246,10 +274,6 @@ function renderDetails(detail) {
     byId('record').textContent = t(detail.manual ? 'Stop manual recording' : 'Start manual recording');
     byId('snapshot').hidden = !detail.snapshot;
     byId('ptz-controls').hidden = !detail.ptz;
-    if (detail.alerts !== currentAlerts) {
-        currentAlerts = detail.alerts;
-        renderAlerts(detail.alerts);
-    }
 }
 
 function renderAlerts(html) {
@@ -257,7 +281,6 @@ function renderAlerts(html) {
     source.innerHTML = html;
     const list = byId('alert-list');
     list.replaceChildren();
-    byId('alerts').hidden = !html;
     for (const row of source.content.querySelectorAll('article')) {
         const article = document.createElement('article');
         const thumbnail = row.querySelector('img')?.getAttribute('src');
@@ -283,7 +306,7 @@ function renderAlerts(html) {
         }
         list.append(article);
     }
-    if (html && list.childElementCount === 0) list.textContent = t('No recent alerts');
+    if (list.childElementCount === 0) list.textContent = t('No recent alerts');
 }
 
 function setImagePan(x, y) {
@@ -344,7 +367,7 @@ async function playStream() {
     const camera = detail?.id;
     const request = streamRequest;
     const message = byId('stream-status');
-    if (page !== 'cameras' || !detail?.live) {
+    if (page !== 'cameras' || cameraSection !== 'live' || !detail?.live) {
         message.textContent = t('No compatible live stream is configured.');
         return;
     }
@@ -373,11 +396,12 @@ async function playStream() {
     }
 }
 
-async function navigate(nextPage, camera = 0) {
-    if (camera === selected && nextPage === page) return;
+async function navigate(nextPage, camera = 0, section = 'live') {
+    if (camera === selected && nextPage === page && section === cameraSection) return;
     if (nextPage === 'settings' && selected !== 0) settingsCamera = selected;
     page = nextPage;
-    streamOnOpen = page === 'cameras';
+    cameraSection = section;
+    streamOnOpen = page === 'cameras' && cameraSection === 'live';
     selected = camera;
     ++selectionRevision;
     cameraDraft = null;

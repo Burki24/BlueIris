@@ -15,6 +15,10 @@
         <button id="information" type="button" aria-pressed="false" aria-controls="summary" data-text="Information"></button>
         <button id="settings" type="button" aria-pressed="false" aria-controls="preferences" data-text="Settings"></button>
         <label id="camera-select" hidden><span data-text="Camera"></span> <select id="cameras"></select></label>
+        <div id="camera-sections-mobile" class="camera-sections" role="group" data-label="Camera view" hidden>
+            <button type="button" data-camera-section="live" aria-controls="live-view" data-text="Live view"></button>
+            <button type="button" data-camera-section="recordings" aria-controls="alerts" data-text="Recordings"></button>
+        </div>
     </nav>
     <p id="feedback" aria-live="polite"></p>
     <div id="layout">
@@ -81,6 +85,7 @@
                     <p id="camera-status"></p>
                 </div>
                 <section id="alerts" hidden>
+                    <h1 id="recordings-camera-name"></h1>
                     <h2 data-text="Recent alerts"></h2>
                     <div id="alert-list"></div>
                 </section>
