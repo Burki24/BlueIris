@@ -13,6 +13,7 @@ The files in this directory are vendored from
 | `IPSViewStylePresetHelper.php` | 1.0.1 | `770bfc48051a908b55e931f6d4eba6e8984ba73b4aa78cd987470006c7b3a9e7` |
 | `IPSViewStyleProfileHelper.php` | 1.0.1 | `eca6aa486d60b0db11cc7db0b486dc5b1723c49e26c23fe72465a33cf73f453d` |
 | `ResponsiveVisualizationHelper.php` | 1.0.4 | `66fd166b804f255e24be1f5bda0b852228f3cc1e6c45c56729b8a55385a20224` |
+| `VisuToolkitHelper.php` | 1.0.0 | `bc010622406528f777510048edc1c76220b88a987c66adf567881587b1275bd6` |
 | `VisualizationThemeConfigurationHelper.php` | 1.0.4 | `af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93` |
 | `VisualizationThemeHelper.php` | 1.1.2 | `ffd5ba38a26191fd40c5900f8338ae520fa12904474493712eac7975304f4672` |
 | `SVGPreviewHelper.php` | 1.0.0 | `14313a55020df27931e1ffe071fa599a39152493c6305ab2ef5322922981817b` |
