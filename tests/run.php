@@ -283,6 +283,37 @@ try {
     check(false, str_contains($alertHTML, 'fixture-session') || str_contains($alertHTML, 'fixture-password'), 'The overview contains no session or credentials');
     check(false, @IPS_GetObjectIDByIdent('RecentAlerts', $otherCamera), 'A camera on another gateway stays excluded');
 
+    $cameraInterface = IPS\InstanceManager::getInstanceInterface($camera);
+    $cameraForm = $cameraInterface->GetConfigurationForm();
+    check(4, substr_count($cameraForm, '"SelectColor"'), 'The HTML box has four color roles');
+    check(true, str_contains($cameraForm, 'TileDesignerColorGuide') && str_contains($cameraForm, 'ShowRecentAlerts'), 'The camera keeps its opt-in and explains the colors');
+    check(true, str_starts_with($alertHTML, '<article'), 'Default HTML has no style wrapper');
+    IPS_SetProperty($camera, 'VisualizationThemeUseCustomColors', true);
+    IPS_ApplyChanges($camera);
+    check($alertHTML, value($camera, 'RecentAlerts'), 'Unchanged roles keep the original markup');
+    foreach (['Text' => 0x112233, 'Background' => 0xEEDDCC, 'Heading' => 0x345678, 'Accent' => 0x1234AB] as $role => $color) {
+        IPS_SetProperty($camera, 'VisualizationTheme' . $role . 'Color', $color);
+    }
+    IPS_ApplyChanges($camera);
+    $styled = value($camera, 'RecentAlerts');
+    foreach (['{color:#112233}', '{background-color:#EEDDCC}', ' strong{color:#345678}', ' a{color:#1234AB}'] as $rule) {
+        check(true, str_contains($styled, '#blueiris-alerts-' . $camera . $rule), 'Alert styles are local to the camera');
+    }
+    IPS_ApplyChanges($camera);
+    check($styled, value($camera, 'RecentAlerts'), 'Repeated changes do not nest the wrapper');
+    IPS_SetProperty($camera, 'VisualizationThemeUseCustomColors', false);
+    IPS_ApplyChanges($camera);
+    check($alertHTML, value($camera, 'RecentAlerts'), 'Turning colors off restores the exact alarms without a poll');
+    IPS_SetProperty($camera, 'VisualizationThemeUseCustomColors', true);
+    IPS_ApplyChanges($camera);
+    $cameraInterface->ReceiveData(BlueIris\DataMessage::encode(BlueIris\DataMessage::CAMERA_UPDATE, [
+        'cmd' => 'RecentAlerts', 'sname' => 'Front.1', 'payload' => []
+    ]));
+    $emptyAlerts = value($camera, 'RecentAlerts');
+    check(true, str_contains($emptyAlerts, '<p>') && str_contains($emptyAlerts, 'background-color:#EEDDCC') && !str_contains($emptyAlerts, '<article'), 'The empty list keeps the selected background');
+    IPS_SetProperty($camera, 'VisualizationThemeUseCustomColors', false);
+    IPS_ApplyChanges($camera);
+
     check(false, @IPS_GetObjectIDByIdent('AlertEvent', $camera), 'Alarm events are opt-in per camera');
     $alarmBody = '@7001|2026-09-16T18:10:12.345+02:00|Front.1|MOTION_A|person:92%';
     $alarmToken = str_repeat('fixture-', 5);

@@ -9,6 +9,8 @@
 
 Die Bibliothek verbindet IP-Symcon mit dem Blue-Iris-Server. Sie erkennt Kameras, zeigt Kamera- und Serverstatus an und ermöglicht Kamerasteuerung und MJPEG-Streams.
 
+Die [Einzelkamera](SymconBlueIrisCam/README.md) bietet einen eigenen Farbdesigner für die HTML-Box der letzten drei Alarme.
+
 Die Änderungen stehen in der [Versionshistorie](CHANGELOG.md).
 
 ## Dokumentation

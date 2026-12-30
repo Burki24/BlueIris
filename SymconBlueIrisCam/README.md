@@ -63,6 +63,8 @@ Unter **Zusätzliche Kamerasteuerung aktivieren** kannst du die folgenden Aktion
 
 Die Funktion ist pro Kamera optional. Das Gateway aktualisiert die Alarme höchstens einmal pro Minute. Wenn die gemeinsame Liste von Blue Iris ihr Limit erreicht, fragt das Gateway fehlende Alarme für einzelne Kameras gezielt ab. Bei einer fehlgeschlagenen Listenabfrage bleibt die letzte Übersicht erhalten. Ein Vorschaubild erscheint, wenn Blue Iris für den Alarm ein JPEG bereitstellt.
 
+Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hintergrund und UI3-Links separat einfärben. Aktiviere **Eigene Alarmfarben verwenden** und ändere die gewünschten Farben. Die Änderung gilt sofort für bereits angezeigte Alarme. Ausschalten stellt die bisherige Darstellung wieder her. Vorschaubilder und die separate Blue-Iris-Ansicht bleiben unverändert.
+
 ### Alarmereignisse für Automationen
 
 **Alarmereignisse für Automationen aktivieren** ergänzt die Variablen **Alarmzeitpunkt**, **Alarmkamera**, **Alarmauslöser**, **Alarm-KI-Ergebnis** und **Alarmereignis**. Die Ereignisse kommen aus der Alarmaktion von Blue Iris. Der Empfang wird einmal am Gateway eingerichtet. [Einrichtung am Gateway](../SymconBlueIrisGateway/README.md#alarmereignisse-empfangen)

@@ -11,10 +11,24 @@ use BlueIris\DataMessage;
 use BlueIris\OpenHomeAlarmLink;
 use BlueIris\SnapshotMedia;
 use BlueIris\StreamMedia;
+use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
+
+if (!trait_exists(VisualizationThemeConfigurationHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
+}
 
 // Klassendefinition
 class SymconBlueIrisCam extends IPSModule
 {
+    use VisualizationThemeConfigurationHelper;
+
+    protected const TILE_DESIGNER_AREAS = [
+        'Text'       => [170, 188, 'AI results and messages'],
+        'Heading'    => [160, 68, 'Date and time of the alert'],
+        'Background' => [413, 48, 'Background of the entire list'],
+        'Accent'     => [145, 242, 'Links to recordings in UI3']
+    ];
+
     public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
@@ -23,6 +37,7 @@ class SymconBlueIrisCam extends IPSModule
     public function Create()
     {
         parent::Create();
+        $this->RegisterVisualizationThemeProperties();
 
         $this->ConnectParent('{E138AFDC-D1E0-B462-A5E5-AF24F57D4686}');
 
@@ -39,6 +54,31 @@ class SymconBlueIrisCam extends IPSModule
         $this->RegisterPropertyBoolean('Debug', false);
         $this->RegisterAttributeString('RecentAlarmEvents', '[]');
     }
+
+    /** Add the camera-specific color controls next to the existing alert switch. */
+    public function GetConfigurationForm(): string
+    {
+        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true, 32, JSON_THROW_ON_ERROR);
+        $style = $this->VisualizationThemeFormItems('220px');
+        $style[0]['caption'] = $this->Translate('Only colors changed from their defaults override the HTML box style.');
+        $style[1]['caption'] = $this->Translate('Use custom alert colors');
+        $drawing = '<rect x="25" y="24" width="424" height="272" rx="14" fill="#eef3f8"/>'
+            . '<text x="54" y="74" font-size="18" font-weight="bold" fill="#17344c">14:32:07</text>'
+            . '<rect x="54" y="94" width="94" height="120" rx="6" fill="#c6d6e4"/>'
+            . '<path d="M60 196l28-38 16 21 18-25 20 42Z" fill="#809caf"/>'
+            . '<path d="M170 125h218M170 152h178M170 188h120" stroke="#43576a" stroke-width="9"/>'
+            . '<path d="M54 242h120" stroke="#0967b0" stroke-width="6"/>';
+        $guide = $this->VisualizationDesignerColorGuide(false, $style, 'Example of one alert. Preview images are unchanged.', $drawing, self::TILE_DESIGNER_AREAS);
+        $panel = $this->VisualizationDesignerPanel(false, $this->Translate('Recent alerts designer (HTML box)'), $style, $guide);
+        foreach ($form['elements'] as $index => $element) {
+            if (($element['name'] ?? '') === 'ShowRecentAlerts') {
+                array_splice($form['elements'], $index + 1, 0, [$panel]);
+                break;
+            }
+        }
+        return json_encode($form, JSON_THROW_ON_ERROR);
+    }
+
     public function ApplyChanges()
     {
         //Never delete this line!
@@ -112,6 +152,10 @@ class SymconBlueIrisCam extends IPSModule
         if ($this->ReadPropertyBoolean('ShowRecentAlerts') && $shortName !== ''
             && strtolower($shortName) !== 'index' && !str_starts_with($shortName, '@')) {
             $this->RegisterVariableString('RecentAlerts', $this->Translate('Recent alerts'), '~HTMLBox', 100);
+            $current = $this->GetValue('RecentAlerts');
+            if ($current !== '') {
+                $this->UpdateRecentAlertsStyle($current);
+            }
         } elseif (@IPS_GetObjectIDByIdent('RecentAlerts', $this->InstanceID) !== false) {
             $this->SetValue('RecentAlerts', '');
         }
@@ -472,6 +516,30 @@ class SymconBlueIrisCam extends IPSModule
             $html .= '</article>';
         }
         $html = $html !== '' ? $html : '<p>' . $escape($this->Translate('No recent alerts')) . '</p>';
+        $this->UpdateRecentAlertsStyle($html);
+    }
+
+    /** Replace only our own wrapper, even when the gateway skips unchanged alerts. */
+    private function UpdateRecentAlertsStyle(string $html): void
+    {
+        $prefix = '<div id="blueiris-alerts-' . $this->InstanceID . '"><style>';
+        if (str_starts_with($html, $prefix) && str_ends_with($html, '</div>')) {
+            $end = strpos($html, '</style>');
+            if ($end !== false) {
+                $html = substr($html, $end + strlen('</style>'), -strlen('</div>'));
+            }
+        }
+        $colors = $this->VisualizationThemeColorOverrides();
+        $css = '';
+        foreach (['--symc-text' => '', '--symc-background' => '', '--symc-heading' => ' strong', '--symc-accent' => ' a'] as $token => $selector) {
+            if (isset($colors[$token])) {
+                $property = $token === '--symc-background' ? 'background-color' : 'color';
+                $css .= '#blueiris-alerts-' . $this->InstanceID . $selector . '{' . $property . ':' . $colors[$token] . '}';
+            }
+        }
+        if ($css !== '') {
+            $html = $prefix . $css . '</style>' . $html . '</div>';
+        }
         if ($this->GetValue('RecentAlerts') !== $html) {
             $this->SetValue('RecentAlerts', $html);
         }

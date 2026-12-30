@@ -64,7 +64,15 @@
             "Preset": "Preset",
             "PTZ-Move Left/Right": "PTZ-Bewegen Rechts/Links",
             "PTZ-Move UP/Down": "PTZ-Bewegen Hoch/Runter",
-            "PTZ-Move Zoom": "PTZ-Bewegen Zoom"
+            "PTZ-Move Zoom": "PTZ-Bewegen Zoom",
+            "Recent alerts designer (HTML box)": "Designer für letzte Alarme (HTML-Box)",
+            "Use custom alert colors": "Eigene Alarmfarben verwenden",
+            "Only colors changed from their defaults override the HTML box style.": "Nur vom Standard abweichende Farben überschreiben den Stil der HTML-Box.",
+            "AI results and messages": "KI-Ergebnisse und Hinweise",
+            "Date and time of the alert": "Datum und Uhrzeit des Alarms",
+            "Background of the entire list": "Hintergrund der gesamten Liste",
+            "Links to recordings in UI3": "Links zu den Aufnahmen in UI3",
+            "Example of one alert. Preview images are unchanged.": "Beispiel für einen Alarm. Die Vorschaubilder bleiben unverändert."
         }
     }
 }

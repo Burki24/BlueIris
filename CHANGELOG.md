@@ -6,6 +6,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- Jede Kamera kann die HTML-Box der letzten Alarme separat einfärben. Ohne eigene Farben bleibt die Darstellung unverändert.
 - Die Blue-Iris-Ansicht bietet getrennte Designer für die Kachel und IPSView. Der IPSView-Stil lässt sich bei Bedarf einschalten.
 
 - Der digitale Zoom im Einzelbild lässt sich in der Symcon-Kachel und in IPSView auch mit dem Mausrad oder einer Zwei-Finger-Geste bedienen.

@@ -7,7 +7,9 @@ use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
 use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 
-require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
+if (!trait_exists(VisualizationThemeConfigurationHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
+}
 require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
 
 if (!trait_exists(IPSViewHTMLPageHelper::class, false)) {
