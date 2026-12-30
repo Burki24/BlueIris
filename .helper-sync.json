@@ -15,6 +15,9 @@
         },
         "IPSViewStyleHelper": {
             "target": "libs/helper/IPSViewStyleHelper.php"
+        },
+        "VisuToolkitHelper": {
+            "target": "libs/helper/VisuToolkitHelper.php"
         }
     }
 }
