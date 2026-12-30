@@ -1,10 +1,20 @@
 :root {
-    color: var(--content-color, #eaf0f3);
-    background: var(--card-color, #18212a);
+    color: var(--symc-text, var(--content-color, #eaf0f3));
+    background: var(--symc-background, var(--card-color, #18212a));
     font: 1rem system-ui, sans-serif;
     color-scheme: light dark;
 }
 
+html.ipsview-mode {
+    --symc-text: var(--ipsview-role-text-primary, var(--content-color, #eaf0f3));
+    --symc-background: var(--ipsview-role-view-background, var(--card-color, #18212a));
+    --symc-accent: var(--ipsview-role-accent, var(--accent-color, #59cbe8));
+    --symc-danger: var(--ipsview-role-critical, currentColor);
+    font-family: var(--ipsview-role-font-family, system-ui, sans-serif);
+    font-style: var(--ipsview-role-font-style, normal);
+    font-weight: var(--ipsview-role-font-weight, normal);
+}
+[data-error="true"] { color: var(--symc-danger, currentColor); }
 body { margin: 0; }
 [hidden] { display: none !important; }
 #blueiris {
@@ -42,7 +52,7 @@ body { margin: 0; }
 button, select {
     font: inherit;
     color: inherit;
-    background: var(--card-color, #18212a);
+    background: var(--symc-background, var(--card-color, #18212a));
     border: 1px solid currentColor;
     border-radius: .45rem;
     min-height: 2.75rem;
@@ -51,8 +61,8 @@ button, select {
 }
 button { cursor: pointer; }
 button[aria-pressed="true"] {
-    border-color: var(--accent-color, #59cbe8);
-    background: color-mix(in srgb, var(--accent-color, #59cbe8) 12%, var(--card-color, #18212a));
+    border-color: var(--symc-accent, var(--accent-color, #59cbe8));
+    background: color-mix(in srgb, var(--symc-accent, var(--accent-color, #59cbe8)) 12%, var(--symc-background, var(--card-color, #18212a)));
     font-weight: 600;
 }
 button:disabled { opacity: .6; cursor: default; }

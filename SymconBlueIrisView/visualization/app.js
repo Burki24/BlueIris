@@ -133,7 +133,7 @@ async function refresh() {
         }
     } catch (error) {
         if (!disposed && selectionRevision === revision && statusRevision === request) {
-            byId('feedback').textContent = error.message;
+            setFeedback(byId('feedback'), error.message, true);
         }
     }
 }
@@ -160,7 +160,7 @@ function render(state) {
     const detail = page === 'cameras' ? state.detail : null;
     const individual = detail?.group === false;
     const recordings = individual && cameraSection === 'recordings';
-    byId('feedback').textContent = state.ready ? '' : t('Select a system instance with a connected Blue Iris gateway.');
+    setFeedback(byId('feedback'), state.ready ? '' : t('Select a system instance with a connected Blue Iris gateway.'), !state.ready);
     byId('summary').hidden = page !== 'information' || !state.ready;
     byId('preferences').hidden = page !== 'settings' || !state.ready;
     byId('details').hidden = !detail;
@@ -182,7 +182,7 @@ function render(state) {
     } else {
         if (streaming) stopStream();
         if (page === 'cameras' && selected !== 0 && state.ready) {
-            byId('feedback').textContent = t('The selected camera is unavailable.');
+            setFeedback(byId('feedback'), t('The selected camera is unavailable.'), true);
         }
     }
 }
@@ -433,13 +433,18 @@ async function navigate(nextPage, camera = 0, section = 'live') {
     await refresh();
 }
 
+function setFeedback(element, text, error = false) {
+    element.dataset.error = String(error);
+    element.textContent = text;
+}
+
 async function control(action, value, camera = selected) {
     if (controlPending) return;
     controlPending = true;
     ++statusRevision;
     const revision = selectionRevision;
     const feedback = byId(action === 'ptz' ? 'ptz-status' : 'feedback');
-    feedback.textContent = t('Waiting for Blue Iris…');
+    setFeedback(feedback, t('Waiting for Blue Iris…'));
     try {
         const result = await send(action, camera, value);
         if (disposed || selectionRevision !== revision) return;
@@ -448,9 +453,9 @@ async function control(action, value, camera = selected) {
             if (action === 'cameraEnabled' && camera === settingsCamera) cameraDraft = null;
             render(result.state);
         }
-        feedback.textContent = t(result.error ?? result.notice ?? '');
+        setFeedback(feedback, t(result.error ?? result.notice ?? ''), Boolean(result.error));
     } catch (error) {
-        if (!disposed && selectionRevision === revision) feedback.textContent = error.message;
+        if (!disposed && selectionRevision === revision) setFeedback(feedback, error.message, true);
     } finally {
         controlPending = false;
     }

@@ -77,7 +77,15 @@
             "Unknown view action.": "Unbekannte Aktion der Ansicht.",
             "The Symcon connection address is unavailable.": "Die Symcon-Verbindungsadresse ist nicht verfügbar.",
             "Cannot reach the Blue Iris view.": "Die Blue-Iris-Ansicht ist nicht erreichbar.",
-            "The request timed out.": "Die Anfrage hat zu lange gedauert."
+            "The request timed out.": "Die Anfrage hat zu lange gedauert.",
+            "Tile designer": "Kachel-Designer",
+            "Camera view. The example shows a selected view and an error. Images, video and recordings keep their original colors.": "Kameraansicht mit ausgewählter Ansicht und Fehlermeldung. Bilder, Video und Aufnahmen behalten ihre Originalfarben.",
+            "IPSView designer": "IPSView-Designer",
+            "Use the configured IPSView style instead of the original camera view colors": "Eingestellten IPSView-Stil für die Kameraansicht verwenden",
+            "Camera names, navigation and controls": "Kameranamen, Navigation und Bedienung",
+            "Page and button background": "Seiten- und Schaltflächenhintergrund",
+            "Selected view and camera": "Ausgewählte Ansicht und Kamera",
+            "Error messages above the camera list": "Fehlermeldungen über der Kameraliste"
         }
     }
 }

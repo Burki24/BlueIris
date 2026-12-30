@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
+use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
+
+require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
+require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
 
 if (!trait_exists(IPSViewHTMLPageHelper::class, false)) {
     require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
@@ -14,6 +19,22 @@ class BlueIrisView extends IPSModuleStrict
 {
     use IPSViewHTMLPageHelper;
     use ResponsiveVisualizationHelper;
+    use VisualizationThemeConfigurationHelper;
+    use IPSViewStyleHelper;
+
+    protected const TILE_DESIGNER_AREAS = [
+        'Text'       => [107, 130, 'Camera names, navigation and controls'],
+        'Background' => [388, 52, 'Page and button background'],
+        'Accent'     => [122, 67, 'Selected view and camera'],
+        'Danger'     => [276, 94, 'Error messages above the camera list']
+    ];
+
+    protected const IPSVIEW_DESIGNER_AREAS = [
+        'Text'           => [107, 130, 'Camera names, navigation and controls'],
+        'ViewBackground' => [388, 52, 'Page and button background'],
+        'Accent'         => [122, 67, 'Selected view and camera'],
+        'Critical'       => [276, 94, 'Error messages above the camera list']
+    ];
 
     private const SYSTEM = '{CDFC7E83-C425-E923-9B6F-ECB22F3DFCC9}';
     private const GATEWAY = '{E138AFDC-D1E0-B462-A5E5-AF24F57D4686}';
@@ -26,6 +47,9 @@ class BlueIrisView extends IPSModuleStrict
         $this->RegisterPropertyInteger('System', 0);
         $this->RegisterPropertyBoolean('EnableControls', false);
         $this->RegisterIPSViewHTMLPageProperties();
+        $this->RegisterVisualizationThemeProperties();
+        $this->RegisterIPSViewStyleProperties();
+        $this->RegisterPropertyBoolean('UseIPSViewStyle', false);
         $this->RegisterAttributeString('ViewKey', '');
         $this->SetVisualizationType(1);
     }
@@ -33,6 +57,7 @@ class BlueIrisView extends IPSModuleStrict
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+        $this->RegisterIPSViewStyleMediaMessages();
         $system = $this->ReadPropertyInteger('System');
         foreach ($this->GetReferenceList() as $reference) {
             if ($reference !== $system) {
@@ -72,7 +97,17 @@ class BlueIrisView extends IPSModuleStrict
             $form['elements'],
             description: $this->Translate('Creates a WebContent variable for the IPSView HTML box.')
         );
+        $this->InsertVisualizationDesigners($form['elements'], $this->DesignerGuide(...));
         return json_encode($form, JSON_THROW_ON_ERROR);
+    }
+
+    /** Refresh the published page when its selected style media changes. */
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        if ($this->IsIPSViewHTMLPageEnabled() && $this->ReadPropertyBoolean('UseIPSViewStyle')
+            && $this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+            $this->UpdateIPSViewHTMLVariable('IPSViewPage', $this->GetIPSViewHTML());
+        }
     }
 
     public function GetVisualizationTile(): string
@@ -138,10 +173,21 @@ class BlueIrisView extends IPSModuleStrict
     private function Render(bool $ipsView): string
     {
         $layout = $this->ResponsiveVisualizationLayoutOptions(!$ipsView);
+        $styled = $ipsView && $this->ReadPropertyBoolean('UseIPSViewStyle');
+        $css = $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris', $ipsView);
+        if ($styled) {
+            $css .= $this->IPSViewStyleCSSVariables();
+        } elseif (!$ipsView) {
+            // Keep the original host colors and dark fallback for every unchanged role.
+            foreach ($this->VisualizationThemeColorOverrides() as $token => $color) {
+                $css .= ':root { ' . $token . ': ' . $color . '; }';
+            }
+        }
         return $this->RenderVisualizationHTMLPage($ipsView, [
             'title'               => $this->Translate('Blue Iris view'),
-            'visualizationTheme'  => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris'),
-            'ipsViewStyle'        => $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris', true),
+            'visualizationTheme'  => $ipsView ? '' : $css,
+            'ipsViewStyle'        => $ipsView ? $css : '',
+            'rootFontSize'        => $styled ? $this->IPSViewStyleRootFontSize() : '100%',
             'runtime'             => $ipsView ? ['endpoint' => '/hook/' . $this->Hook(), 'token' => $this->ReadAttributeString('ViewKey')] : null,
             'translations'        => $this->IPSViewTranslationsFromLocale(),
             'options'             => $layout,
@@ -352,5 +398,26 @@ class BlueIrisView extends IPSModuleStrict
             return true;
         }
         return false;
+    }
+
+    /** Show a synthetic example without loading live content. */
+    private function DesignerGuide(bool $ipsView, array $style): array
+    {
+        $drawing = <<<'SVG'
+        <rect x="14" y="12" width="452" height="296" rx="12" fill="#233544"/>
+        <rect x="30" y="31" width="113" height="40" rx="6" fill="#335b70" stroke="#73ccdf" stroke-width="3"/>
+        <rect x="158" y="31" width="128" height="40" rx="6" fill="#233544" stroke="#98abbc" stroke-width="2"/>
+        <path d="M46 51h69M177 51h87M42 130h75M42 178h55" stroke="#eff4fa" stroke-width="7"/>
+        <rect x="148" y="114" width="294" height="144" rx="7" fill="#101418"/>
+        <path d="M252 184l45-37 45 37v44h-90z" fill="#8da3b4"/><path d="M243 186l54-45 54 45" stroke="#bbceda" fill="none" stroke-width="7"/>
+        <path d="M43 94h228" stroke="#f59a90" stroke-width="8"/>
+        SVG;
+        return $this->VisualizationDesignerColorGuide(
+            $ipsView,
+            $style,
+            'Camera view. The example shows a selected view and an error. Images, video and recordings keep their original colors.',
+            $drawing,
+            $ipsView ? static::IPSVIEW_DESIGNER_AREAS : static::TILE_DESIGNER_AREAS
+        );
     }
 }

@@ -5,9 +5,24 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 ## Einrichten
 
 1. Erstelle eine Instanz **Blue Iris Ansicht** und wähle unter **Blue-Iris-System** die Systeminstanz für das gewünschte Gateway.
-2. Platziere die Ansichtsinstanz als Kachel. Für IPSView öffne in derselben Instanz den Bereich **IPSView**, aktiviere die HTML-Ausgabe und wähle im IPSView-Designer die WebContent-Variable **Blue-Iris-Ansicht** als Quelle für eine HTML-Box.
+2. Platziere die Ansichtsinstanz als Kachel. Für IPSView öffne in derselben Instanz den Bereich **IPSView-Designer → Ausgabe und Verbindung**, aktiviere die HTML-Ausgabe und wähle im IPSView-Designer die WebContent-Variable **Blue-Iris-Ansicht** als Quelle für eine HTML-Box.
 3. Lege für die gewünschten Kamera-Instanzen über die Kamerakonfiguration die Stream-Medien an. Für **Alle Kameras** braucht die Kameragruppe mit Blue-Iris-Kurznamen `Index` ebenfalls ein Stream-Medium. Ihre Bezeichnung im Symcon-Objektbaum spielt keine Rolle.
 4. Aktiviere bei Bedarf **Kamera- und Profilsteuerung in dieser Ansicht erlauben**. Die zusätzlichen Kamerafunktionen und die Profilsteuerung müssen auch in den jeweiligen Instanzen freigegeben sein. Die Befehle verwenden das Konto des gewählten Gateways.
+
+## Farben und Schrift
+
+Im **Kachel-Designer** kannst du Text, Hintergrund, Auswahl und Fehler
+gestalten. Unveränderte Farben folgen weiterhin der Symcon-Kachel.
+
+Für IPSView bleibt die bisherige Darstellung der Standard. Aktiviere unter
+**IPSView-Designer → Ausgabe und Verbindung** die Option **Eingestellten
+IPSView-Stil für die Kameraansicht verwenden**. Unter **Stil, Farben und
+Schrift** wählst du den gewünschten Stil aus. Das Abschalten der Option
+stellt die ursprüngliche Darstellung wieder her und erhält deine Stilwerte.
+
+Die **Farbzuordnung** zeigt die Wirkung auf Navigation und Meldungen.
+Livebilder und Aufnahmen behalten ihre Farben. Steuerungsrechte werden
+weiterhin separat festgelegt.
 
 ## Bedienung
 

@@ -21,6 +21,9 @@ Die Änderungen stehen in der [Versionshistorie](CHANGELOG.md).
 
 ## 1. Funktionsumfang
 
+Die Blue-Iris-Ansicht hat getrennte Designer für die Kachel und IPSView.
+Bei bestehenden Instanzen bleibt die ursprüngliche Darstellung aktiv.
+
 - __SymconBlueIrisCam__ ([Dokumentation](SymconBlueIrisCam))  
     Liest Informationen aus der BlueIris Kamera Software aus.
 	

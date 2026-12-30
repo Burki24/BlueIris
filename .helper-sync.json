@@ -9,6 +9,12 @@
         },
         "ResponsiveVisualizationHelper": {
             "target": "libs/helper/ResponsiveVisualizationHelper.php"
+        },
+        "VisualizationThemeConfigurationHelper": {
+            "target": "libs/helper/VisualizationThemeConfigurationHelper.php"
+        },
+        "IPSViewStyleHelper": {
+            "target": "libs/helper/IPSViewStyleHelper.php"
         }
     }
 }

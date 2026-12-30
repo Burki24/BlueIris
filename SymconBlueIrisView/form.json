@@ -15,14 +15,26 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "IPSView",
+            "name": "TileSettings",
+            "caption": "Tile designer",
+            "items": []
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "IPSView designer",
             "expanded": false,
             "items": [
                 {
                     "type": "Label",
                     "caption": "Configure optional IPSView HTML output."
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "UseIPSViewStyle",
+                    "caption": "Use the configured IPSView style instead of the original camera view colors"
                 }
-            ]
+            ],
+            "name": "IPSViewSettings"
         }
     ],
     "actions": [],
