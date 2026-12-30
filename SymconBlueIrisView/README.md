@@ -11,6 +11,8 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 
 ## Farben und Schrift
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Fehlermeldungen. Die Verknüpfungen mit Kameras und Streams bleiben erhalten. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Im **Kachel-Designer** kannst du Text, Hintergrund, Auswahl und Fehler
 gestalten. Unveränderte Farben folgen weiterhin der Symcon-Kachel.
 

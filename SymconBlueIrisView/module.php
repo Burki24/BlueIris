@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
 use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
@@ -19,10 +21,17 @@ require_once __DIR__ . '/../libs/helper/ResponsiveVisualizationHelper.php';
 
 class BlueIrisView extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use IPSViewHTMLPageHelper;
     use ResponsiveVisualizationHelper;
     use VisualizationThemeConfigurationHelper;
-    use IPSViewStyleHelper;
+    use IPSViewStyleHelper {
+        IPSViewCustomStyle as private LocalIPSViewCustomStyle;
+    }
+
+    protected const VISU_TOOLKIT_ROLES = ['error'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['error'];
 
     protected const TILE_DESIGNER_AREAS = [
         'Text'       => [107, 130, 'Camera names, navigation and controls'],
@@ -46,6 +55,7 @@ class BlueIrisView extends IPSModuleStrict
     public function Create(): void
     {
         parent::Create();
+        $this->RegisterVisuToolkitProperties();
         $this->RegisterPropertyInteger('System', 0);
         $this->RegisterPropertyBoolean('EnableControls', false);
         $this->RegisterIPSViewHTMLPageProperties();
@@ -62,7 +72,7 @@ class BlueIrisView extends IPSModuleStrict
         $this->RegisterIPSViewStyleMediaMessages();
         $system = $this->ReadPropertyInteger('System');
         foreach ($this->GetReferenceList() as $reference) {
-            if ($reference !== $system) {
+            if ($reference !== $system && !in_array($reference, $this->VisuToolkitReferences(), true)) {
                 $this->UnregisterReference($reference);
             }
         }
@@ -70,6 +80,7 @@ class BlueIrisView extends IPSModuleStrict
             $this->RegisterReference($system);
         }
         $this->SetStatus($this->Gateway($system) > 0 ? 102 : 104);
+        $this->ApplyVisuToolkit();
 
         if (!$this->IsIPSViewHTMLPageEnabled()) {
             if (method_exists($this, 'UnregisterHook')) {
@@ -100,12 +111,15 @@ class BlueIrisView extends IPSModuleStrict
             description: $this->Translate('Creates a WebContent variable for the IPSView HTML box.')
         );
         $this->InsertVisualizationDesigners($form['elements'], $this->DesignerGuide(...));
-        return json_encode($form, JSON_THROW_ON_ERROR);
+        return json_encode($this->VisuToolkitForm($form), JSON_THROW_ON_ERROR);
     }
 
     /** Refresh the published page when its selected style media changes. */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
+        if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+            return;
+        }
         if ($this->IsIPSViewHTMLPageEnabled() && $this->ReadPropertyBoolean('UseIPSViewStyle')
             && $this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
             $this->UpdateIPSViewHTMLVariable('IPSViewPage', $this->GetIPSViewHTML());
@@ -114,7 +128,7 @@ class BlueIrisView extends IPSModuleStrict
 
     public function GetVisualizationTile(): string
     {
-        return $this->Render(false);
+        return $this->VisuToolkitTileHTML($this->Render(false));
     }
 
     public function GetIPSViewHTML(): string
@@ -421,5 +435,19 @@ class BlueIrisView extends IPSModuleStrict
             $drawing,
             $ipsView ? static::IPSVIEW_DESIGNER_AREAS : static::TILE_DESIGNER_AREAS
         );
+    }
+
+    /** Apply inherited roles before native colors and contrast are derived. */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+
+    /** Refresh stored output independently of the open tile and its interaction state. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled() && $this->ReadPropertyBoolean('UseIPSViewStyle')) {
+            $this->UpdateIPSViewHTMLVariable('IPSViewPage', $this->GetIPSViewHTML());
+        }
     }
 }

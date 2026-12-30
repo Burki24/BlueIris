@@ -40,6 +40,8 @@ Bei bestehenden Instanzen bleibt die ursprüngliche Darstellung aktiv.
 
 Die optionale [Blue-Iris-Ansicht](SymconBlueIrisView) bündelt Systemstatus, Kameras, Bedienung und den Sammelstream in einer Symcon-Kachel oder in IPSView.
 
+Die Blue-Iris-Ansicht kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+
 ## 2. Voraussetzungen
 
 - IP-Symcon ab Version 9.0

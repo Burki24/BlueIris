@@ -6,6 +6,8 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- Die Blue-Iris-Ansicht kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang.
+
 - Jede Kamera kann die HTML-Box der letzten Alarme separat einfärben. Ohne eigene Farben bleibt die Darstellung unverändert.
 - Die Blue-Iris-Ansicht bietet getrennte Designer für die Kachel und IPSView. Der IPSView-Stil lässt sich bei Bedarf einschalten.
 
