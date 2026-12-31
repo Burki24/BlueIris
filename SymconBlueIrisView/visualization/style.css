@@ -38,14 +38,7 @@ html.ipsview-mode {
 [data-status="all"]::before { content: var(--bi-marker-all); background: var(--visu-toolkit-all); }
 body { margin: 0; }
 [hidden] { display: none !important; }
-#blueiris {
-    box-sizing: border-box;
-    max-width: 70rem;
-    margin: auto;
-    padding: var(--symc-responsive-padding, .8rem);
-    padding-top: max(var(--symc-responsive-padding, .8rem), var(--tile-header, 0px));
-    overflow-wrap: anywhere;
-}
+#blueiris { overflow-wrap: anywhere; }
 #view-switch, .controls {
     display: flex;
     flex-wrap: wrap;
@@ -53,23 +46,24 @@ body { margin: 0; }
     gap: .45rem;
 }
 #view-switch {
-    padding-inline-end: var(--tile-action, 0px);
     padding-block-end: .55rem;
     border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
-#layout { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); gap: .8rem; }
-#view-content { min-width: 0; }
-.ipsview-mode #blueiris { max-width: none; }
-.ipsview-mode #view-switch, .ipsview-mode #feedback { flex: 0 0 auto; }
-.ipsview-mode #layout {
+#view-switch, #feedback { flex: 0 0 auto; }
+#layout {
+    display: grid;
+    gap: .8rem;
     flex: 1;
     min-height: 0;
     overflow: auto;
     align-content: start;
     container-type: size;
-    grid-template-columns: clamp(9rem, 22%, 18rem) minmax(0, 1fr);
+    grid-template-columns: clamp(9rem, 19%, 17rem) minmax(0, 1fr);
 }
+.ipsview-mode #layout { grid-template-columns: clamp(9rem, 22%, 18rem) minmax(0, 1fr); }
+#view-content { min-width: 0; }
 #camera-select { display: none; }
+#camera-select, .controls > label { min-width: 0; max-width: 100%; }
 button, select {
     font: inherit;
     color: inherit;
@@ -104,7 +98,7 @@ dd { margin: 0; white-space: pre-line; }
     border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
 #preferences h2, #profile-status { flex-basis: 100%; margin: 0; }
-#player { margin-block: .5rem; }
+#player { display: flex; flex-direction: column; min-height: 0; margin-block: .5rem; }
 #image-frame { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: clip; }
 #stream-dialog {
     box-sizing: border-box;
@@ -141,7 +135,6 @@ dd { margin: 0; white-space: pre-line; }
     display: block;
     width: 100%;
     min-height: 0;
-    max-height: 65vh;
     object-fit: contain;
     background: #101418;
     transform: translate(var(--image-pan-x, 0px), var(--image-pan-y, 0px)) scale(var(--image-zoom-factor, 1));
@@ -149,16 +142,14 @@ dd { margin: 0; white-space: pre-line; }
 #stream.is-zoomable { touch-action: none; user-select: none; }
 #stream.is-pannable { cursor: grab; }
 #stream.is-dragging { cursor: grabbing; }
-.ipsview-mode #live-view {
+#live-view {
     display: flex;
     flex-direction: column;
     max-height: max(11rem, 100cqh);
 }
-.ipsview-mode #live-view > :not(#player), .ipsview-mode #stream-status { flex: none; }
-.ipsview-mode #player { display: flex; flex-direction: column; min-height: 0; }
-.ipsview-mode #player:has(#stream:not([hidden])) { min-height: min(4rem, 20cqh); }
-.ipsview-mode #player:has(#image-zoom:not([hidden])) { min-height: max(3.65rem, min(4rem, 20cqh)); }
-.ipsview-mode #stream { max-height: none; }
+#live-view > :not(#player), #stream-status { flex: none; }
+#player:has(#stream:not([hidden])) { min-height: min(4rem, 20cqh); }
+#player:has(#image-zoom:not([hidden])) { min-height: max(3.65rem, min(4rem, 20cqh)); }
 /* Keep wrapped PTZ controls accessible when the HTML box is short. */
 .ipsview-mode #live-view:has(#ptz-controls:not([hidden])) { max-height: none; }
 .ipsview-mode #live-view:has(#ptz-controls:not([hidden])) #stream {
