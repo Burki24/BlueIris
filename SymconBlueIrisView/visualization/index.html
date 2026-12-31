@@ -77,6 +77,7 @@
                     <div class="controls">
                         <button type="button" id="play" data-text="Start live view" hidden></button>
                         <button type="button" id="stop" data-text="Stop live view" hidden></button>
+                        <button type="button" id="open-group-dialog" aria-haspopup="dialog" aria-controls="group-stream-dialog" data-text="Open large view" hidden></button>
                         <button type="button" id="native" data-text="Open native stream" hidden></button>
                         <button type="button" id="pause" data-text="Pause for 15 minutes" hidden></button>
                         <button type="button" id="record" hidden></button>
@@ -92,6 +93,12 @@
             </section>
         </div>
     </div>
+    <dialog id="group-stream-dialog" aria-labelledby="group-stream-title">
+        <header class="controls">
+            <h2 id="group-stream-title" data-text="All cameras"></h2>
+            <button type="button" id="close-group-dialog" data-text="Close" autofocus></button>
+        </header>
+    </dialog>
 </main>
 <script>
 window.SYMC_VISUALIZATION = {{BOOTSTRAP_JSON}};

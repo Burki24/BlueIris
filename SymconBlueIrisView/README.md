@@ -46,6 +46,7 @@ weiterhin separat festgelegt.
 ## Bedienung
 
 - **Übersicht** zeigt **Alle Kameras** als Sammelstream der Blue-Iris-Gruppe `Index`, sofern das Stream-Medium eingerichtet ist. In IPSView passt sich das Livebild unter Beibehaltung seines Seitenverhältnisses an den Platz in der HTML-Box an.
+- **Großansicht öffnen** zeigt den laufenden Sammelstream in einem Dialog innerhalb der Kachel oder der IPSView-HTML-Box. Mit **Schließen** oder **Esc** kehrst du zur Übersicht zurück. Das Livebild läuft beim Öffnen und Schließen weiter.
 - **Informationen** zeigt Verbindung, letzte erfolgreiche Verbindung, Profil, Kameras ohne Signal, Warnungen und Speicherstatus.
 - Wähle eine Kamera in der Liste oder bei schmaler Ausgabe über die Kameraauswahl. Unter der gewählten Kamera findest du **Livebild** und **Aufnahmen**. Im **Livebild** siehst du den Status und kannst je nach Freigabe ein Standbild abrufen, die Kamera für 15 Minuten pausieren oder eine manuelle Aufnahme steuern.
 - **Aufnahmen** zeigt die letzten Alarme der gewählten Kamera mit den verfügbaren Vorschaubildern, KI-Ergebnissen und Clip-Links. Aktiviere dafür **Letzte Alarme anzeigen** in der Kamerainstanz.
