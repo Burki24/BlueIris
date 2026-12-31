@@ -42,6 +42,7 @@ let disposed = false;
 let imageZoom = 1;
 let imagePanX = 0;
 let imagePanY = 0;
+let backdropPress = null;
 const imagePointers = new Map();
 
 for (const element of document.querySelectorAll('[data-text]')) {
@@ -428,8 +429,18 @@ function moveImageFrame(container, before = null) {
 
 function closeStreamDialog() {
     if (!streamDialog.open) return;
+    backdropPress = null;
     moveImageFrame(byId('player'), byId('stream-status'));
     streamDialog.close();
+}
+
+function isStreamBackdrop(event) {
+    if (event.target === streamDialog) return true;
+    if (event.target !== picture) return false;
+    const point = imageAnchor(event.clientX, event.clientY);
+    const halfScale = fittedImageScale() * imageZoom / 2;
+    return Math.abs(point.x - imagePanX) > picture.naturalWidth * halfScale
+        || Math.abs(point.y - imagePanY) > picture.naturalHeight * halfScale;
 }
 
 function stopStream() {
@@ -609,6 +620,19 @@ openStreamDialog.addEventListener('click', () => {
     moveImageFrame(streamDialog);
 });
 byId('close-stream-dialog').addEventListener('click', closeStreamDialog);
+streamDialog.addEventListener('pointerdown', event => {
+    backdropPress = event.isPrimary && event.button === 0 && isStreamBackdrop(event)
+        ? {x: event.clientX, y: event.clientY}
+        : null;
+});
+streamDialog.addEventListener('pointercancel', () => { backdropPress = null; });
+streamDialog.addEventListener('click', event => {
+    const start = backdropPress;
+    backdropPress = null;
+    if (start && isStreamBackdrop(event) && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8) {
+        closeStreamDialog();
+    }
+});
 streamDialog.addEventListener('cancel', event => {
     event.preventDefault();
     closeStreamDialog();

@@ -109,18 +109,21 @@ dd { margin: 0; white-space: pre-line; }
 #stream-dialog {
     box-sizing: border-box;
     inline-size: calc(100% - 1rem);
-    block-size: calc(100% - 1rem);
+    block-size: calc(100% - .25rem);
     max-inline-size: none;
     max-block-size: none;
-    padding: .65rem;
-    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-    border-radius: .65rem;
+    padding: 0;
+    border: 0;
+    border-radius: .45rem;
     color: inherit;
     background: var(--symc-background, var(--card-color, #18212a));
 }
-#stream-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .55rem; }
+#stream-dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
 #stream-dialog::backdrop { background: rgb(0 0 0 / 55%); }
-#stream-dialog header { justify-content: space-between; }
+#stream-dialog header { display: none; }
+.ipsview-mode #stream-dialog { inline-size: calc(100% - .5rem); padding: .3rem; }
+.ipsview-mode #stream-dialog[open] { grid-template-rows: auto minmax(0, 1fr); gap: .3rem; }
+.ipsview-mode #stream-dialog header { display: flex; justify-content: space-between; }
 #stream-dialog-title { margin: 0; }
 #stream-dialog #stream { height: 100%; max-height: none; }
 #image-zoom {
