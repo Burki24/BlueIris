@@ -203,7 +203,7 @@ class BlueIrisView extends IPSModuleStrict
     {
         $layout = $this->ResponsiveVisualizationLayoutOptions(!$ipsView);
         $styled = $ipsView && $this->ReadPropertyBoolean('UseIPSViewStyle');
-        $css = $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris', $ipsView);
+        $css = $this->ResponsiveVisualizationCSS('#blueiris', 'blueiris', true);
         if ($styled) {
             $css .= $this->IPSViewStyleCSSVariables();
         } elseif (!$ipsView) {

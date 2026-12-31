@@ -61,8 +61,8 @@ for (const sections of [mobileCameraSections, sidebarCameraSections]) {
 picture.alt = t('Live view');
 byId('view-switch').setAttribute('aria-label', t('Blue Iris view'));
 byId('camera-list').setAttribute('aria-label', t('Cameras'));
-byId('blueiris').style.setProperty('--tile-header', (config.options.tileHeaderInset ?? 0) + 'px');
-byId('blueiris').style.setProperty('--tile-action', (config.options.tileActionInset ?? 0) + 'px');
+byId('blueiris').style.setProperty('--symc-tile-header-inset', (config.options.tileHeaderInset ?? 0) + 'px');
+byId('blueiris').style.setProperty('--symc-tile-action-inset', (config.options.tileActionInset ?? 0) + 'px');
 
 window.handleMessage = function (message) {
     try {
@@ -519,8 +519,7 @@ async function navigate(nextPage, camera = 0, section = 'live') {
     byId('summary').hidden = true;
     byId('details').hidden = true;
     byId('preferences').hidden = true;
-    if (config.mode === 'ipsview') byId('layout').scrollTop = 0;
-    else window.scrollTo(0, 0);
+    byId('layout').scrollTop = 0;
     await refresh();
 }
 

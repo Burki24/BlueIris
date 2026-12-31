@@ -32,6 +32,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Fixes
 
+- Die Symcon-Kachel nutzt die verfügbare Breite und passt das Livebild an die Kachelhöhe an. Die Kameraauswahl wechselt bei geringer Breite nach oben.
 - Das Livebild nutzt in der Großansicht mehr Höhe. Die Kachel nimmt dafür die Kopfzeile aus dem Popup und lässt sich mit **Esc** oder am Rand schließen. IPSView bietet weiterhin **Schließen** an.
 - Der Mausrad-Zoom im Einzelbild ändert die Vergrößerung pro Impuls um höchstens etwa fünf Prozent.
 - Ein Klick auf Richtung, Zoom oder ein Preset sendet die gewählte PTZ-Aktion an Blue Iris.

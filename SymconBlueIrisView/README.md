@@ -45,7 +45,7 @@ weiterhin separat festgelegt.
 
 ## Bedienung
 
-- **Übersicht** zeigt **Alle Kameras** als Sammelstream der Blue-Iris-Gruppe `Index`, sofern das Stream-Medium eingerichtet ist. In IPSView passt sich das Livebild unter Beibehaltung seines Seitenverhältnisses an den Platz in der HTML-Box an.
+- **Übersicht** zeigt **Alle Kameras** als Sammelstream der Blue-Iris-Gruppe `Index`, sofern das Stream-Medium eingerichtet ist. Das Livebild nutzt die verfügbare Breite und Höhe der Symcon-Kachel oder IPSView-HTML-Box und behält sein Seitenverhältnis. Bei wenig Höhe bleiben die Bedienelemente durch Scrollen erreichbar.
 - **Großansicht öffnen** zeigt das laufende Livebild einer Einzelkamera oder den Sammelstream innerhalb der Kachel oder der IPSView-HTML-Box. In der Kachel schließt du die Großansicht mit **Esc** oder durch einen Klick oder Tipp auf den Rand außerhalb des Bildes. In IPSView steht zusätzlich **Schließen** zur Verfügung. Das Livebild läuft dabei weiter. Bei Einzelkameras sind Bildzoom und Verschieben auch in der Großansicht verfügbar.
 - **Informationen** zeigt Verbindung, letzte erfolgreiche Verbindung, Profil, Kameras ohne Signal, Warnungen und Speicherstatus.
 - Wähle eine Kamera in der Liste oder bei schmaler Ausgabe über die Kameraauswahl. Unter der gewählten Kamera findest du **Livebild** und **Aufnahmen**. Im **Livebild** siehst du den Status und kannst je nach Freigabe ein Standbild abrufen, die Kamera für 15 Minuten pausieren oder eine manuelle Aufnahme steuern.
