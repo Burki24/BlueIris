@@ -6,6 +6,7 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- **Alle Kameras** lässt sich in der Symcon-Kachel und in IPSView als Großansicht öffnen. Das Popup verwendet den laufenden Sammelstream.
 - Kachel und IPSView können getrennt alle acht Statusfarben und die Auswahlfarbe aus dem Visu Toolkit übernehmen. Für die HTML-Box der letzten Alarme wählst du die Farbquelle je Kamera. Bestehende Verknüpfungen behalten ihr bisheriges Verhalten.
 
 - Jede Kamera kann die HTML-Box der letzten Alarme separat einfärben. Ohne eigene Farben bleibt die Darstellung unverändert.

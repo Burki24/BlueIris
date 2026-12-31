@@ -5,6 +5,8 @@ const t = key => config.translations?.[key] ?? key;
 const byId = id => document.getElementById(id);
 const picture = byId('stream');
 const imageFrame = byId('image-frame');
+const groupDialog = byId('group-stream-dialog');
+const openGroupDialog = byId('open-group-dialog');
 const zoomControls = byId('image-zoom');
 const zoomIn = byId('image-zoom-in');
 const zoomOut = byId('image-zoom-out');
@@ -410,6 +412,12 @@ function setImageZoom(factor, from = {x: 0, y: 0}, to = from) {
     zoomOut.disabled = zoomReset.disabled = imageZoom === 1;
 }
 
+function closeGroupDialog() {
+    if (!groupDialog.open) return;
+    byId('player').prepend(imageFrame);
+    groupDialog.close();
+}
+
 function stopStream() {
     streamRequest++;
     streaming = false;
@@ -418,6 +426,8 @@ function stopStream() {
         proxyReleaseAt = performance.now() + proxyReleaseDelay;
     }
     picture.hidden = true;
+    openGroupDialog.hidden = true;
+    closeGroupDialog();
     zoomControls.hidden = true;
     picture.classList.remove('is-zoomable');
     clearImagePointers();
@@ -520,6 +530,7 @@ async function control(action, value, camera = selected) {
 
 picture.addEventListener('load', () => {
     byId('stream-status').textContent = '';
+    openGroupDialog.hidden = picture.hidden || latestState?.detail?.group !== true;
     zoomControls.hidden = picture.hidden || latestState?.detail?.group !== false;
     picture.classList.toggle('is-zoomable', !zoomControls.hidden);
     if (imageZoom > 1) setImagePan(imagePanX, imagePanY);
@@ -577,6 +588,16 @@ byId('settings').addEventListener('click', () => navigate('settings'));
 byId('cameras').addEventListener('change', event => navigate('cameras', Number(event.target.value)));
 byId('play').addEventListener('click', () => { streamOnOpen = false; playStream(); });
 byId('stop').addEventListener('click', () => { streamOnOpen = false; stopStream(); });
+openGroupDialog.addEventListener('click', () => {
+    if (openGroupDialog.hidden || groupDialog.open) return;
+    groupDialog.showModal();
+    groupDialog.append(imageFrame);
+});
+byId('close-group-dialog').addEventListener('click', closeGroupDialog);
+groupDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeGroupDialog();
+});
 zoomIn.addEventListener('click', () => setImageZoom(imageZoom + imageZoomStep));
 zoomOut.addEventListener('click', () => setImageZoom(imageZoom - imageZoomStep));
 zoomReset.addEventListener('click', () => setImageZoom(1));
