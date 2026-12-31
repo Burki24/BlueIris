@@ -1,6 +1,14 @@
 {
     "translations": {
         "de": {
+            "System information and stream startup": "Systeminformationen und Streamstart",
+            "Connected cameras and confirmed commands": "Verbundene Kameras und bestätigte Befehle",
+            "Warnings, signal loss and paused cameras": "Warnungen, Signalverlust und pausierte Kameras",
+            "Errors and unavailable connections": "Fehler und nicht verfügbare Verbindungen",
+            "Recordings and recent alerts": "Aufnahmen und letzte Alarme",
+            "Pending commands": "Laufende Befehle",
+            "Disabled cameras and empty alert lists": "Deaktivierte Kameras und leere Alarmlisten",
+            "Overview of all cameras": "Übersicht aller Kameras",
             "Active": "Aktiv",
             "Blue Iris system": "Blue-Iris-System",
             "Allow camera and profile controls in this view": "Kamera- und Profilsteuerung in dieser Ansicht erlauben",

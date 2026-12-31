@@ -65,6 +65,8 @@ Die Funktion ist pro Kamera optional. Das Gateway aktualisiert die Alarme höchs
 
 Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hintergrund und UI3-Links separat einfärben. Aktiviere **Eigene Alarmfarben verwenden** und ändere die gewünschten Farben. Die Änderung gilt sofort für bereits angezeigte Alarme. Ausschalten stellt die bisherige Darstellung wieder her. Vorschaubilder und die separate Blue-Iris-Ansicht bleiben unverändert.
 
+Mit einer kompatiblen Visu Zentrale kannst du im selben Designer unter **Farben aus Visu Toolkit** die Option **Farben übernehmen** oder die gewünschte Zentrale wählen. Nach dem Speichern verwendet die Box Ereignis (`event`) für Zeitstempel, Violett (`violet`) für UI3-Links und Neutral (`neutral`) für die leere Liste. Die Auswahl gilt pro Kamera. Text und Hintergrund bleiben lokal einstellbar. Bei **Aus** oder fehlenden Farben gelten wieder deine gespeicherten Werte.
+
 ### Alarmereignisse für Automationen
 
 **Alarmereignisse für Automationen aktivieren** ergänzt die Variablen **Alarmzeitpunkt**, **Alarmkamera**, **Alarmauslöser**, **Alarm-KI-Ergebnis** und **Alarmereignis**. Die Ereignisse kommen aus der Alarmaktion von Blue Iris. Der Empfang wird einmal am Gateway eingerichtet. [Einrichtung am Gateway](../SymconBlueIrisGateway/README.md#alarmereignisse-empfangen)

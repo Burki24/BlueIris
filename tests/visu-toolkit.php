@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+final class TestVisuCore extends IPSModuleStrict
+{
+    public function ApplyChanges(): void
+    {
+        parent::ApplyChanges();
+        $this->SetStatus(102);
+    }
+}
+
+function WWXVT_GetColors(int $instanceID): string
+{
+    return json_encode($GLOBALS['testPalettes'][$instanceID], JSON_THROW_ON_ERROR);
+}
+
+function toolkitFields(array $items): array
+{
+    $fields = [];
+    foreach ($items as $item) {
+        if (isset($item['name'])) {
+            $fields[$item['name']] = $item;
+        }
+        $fields += toolkitFields($item['items'] ?? []);
+    }
+    return $fields;
+}
+
+function checkToolkitColors(int $system, int $camera): void
+{
+    global $testPalettes;
+    $moduleID = '{C0B877FD-7401-CC8A-068A-14DD88B619F5}';
+    $viewID = '{9BF57697-A76D-484C-9727-EECE3860F2AA}';
+    $registry = new ReflectionProperty(IPS\ModuleLoader::class, 'modules');
+    $modules = $registry->getValue();
+    $modules[$moduleID] = array_replace($modules[$viewID], [
+        'Class' => TestVisuCore::class, 'ModuleID' => $moduleID, 'ModuleName' => 'Visu Core'
+    ]);
+    $registry->setValue(null, $modules);
+    $core = IPS_CreateInstance($moduleID);
+    $second = IPS_CreateInstance($moduleID);
+    $testPalettes[$core] = [
+        'version' => 1,
+        'roles'   => [
+            'info'  => '#2468AC', 'ok' => '#228877', 'warning' => '#AB731C', 'error' => '#C53756',
+            'event' => '#E98423', 'task' => '#202122', 'neutral' => '#909192', 'all' => '#554433'
+        ],
+        'palette' => ['violet' => '#894CC1']
+    ];
+    $testPalettes[$second] = $testPalettes[$core];
+    $testPalettes[$second]['palette']['violet'] = '#4050AA';
+
+    $id = IPS_CreateInstance($viewID);
+    $view = IPS\InstanceManager::getInstanceInterface($id);
+    $cam = IPS\InstanceManager::getInstanceInterface($camera);
+    $form = static fn ($module): array => toolkitFields(json_decode($module->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)['elements']);
+    $tile = static fn (): string => $view->GetVisualizationTile();
+    $ips = static fn (): string => value($id, 'IPSViewPage');
+    $colors = static function (string $html): array
+    {
+        preg_match_all('/--visu-toolkit-([a-z]+):(#[0-9A-F]{6});/', $html, $matches);
+        return array_combine($matches[1], $matches[2]);
+    };
+    IPS_SetProperty($id, 'System', $system);
+    IPS_SetProperty($id, 'EnableIPSView', true);
+    IPS_ApplyChanges($id);
+    check([], $colors($tile() . $ips()), 'No implicit enrollment when Visu Core is installed');
+    check(-1, IPS_GetProperty($id, 'VisuToolkitColorSource'), 'Legacy selector is the default');
+    IPS_SetProperty($id, 'VisuToolkitInstance', $core);
+    IPS_SetProperty($id, 'IPSViewVisuToolkitInstance', $core);
+    IPS_SetProperty($id, 'UseIPSViewStyle', true);
+    IPS_ApplyChanges($id);
+    check(true, str_contains($tile(), '--symc-danger:#C53756;') && !$colors($tile()), 'Legacy error-only tile link');
+    check(true, str_contains($ips(), '--ipsview-critical: #C53756;') && !$colors($ips()), 'Legacy error-only IPSView link');
+    IPS_SetProperty($id, 'VisualizationThemeUseCustomColors', true);
+    IPS_SetProperty($id, 'VisualizationThemeDangerColor', 0x112233);
+    IPS_SetProperty($id, 'IPSViewStyleCriticalColor', 0x223344);
+    IPS_ApplyChanges($id);
+    check(false, str_contains($tile(), '--symc-danger:#C53756;'), 'Legacy local danger wins');
+    check(true, str_contains($ips(), '--ipsview-critical: #223344;'), 'Legacy local IPSView color wins');
+
+    IPS_SetProperty($id, 'VisuToolkitColorSource', $core);
+    IPS_ApplyChanges($id);
+    check($testPalettes[$core]['roles'] + $testPalettes[$core]['palette'], $colors($tile()), 'All tile roles');
+    check([], $colors($ips()), 'Tile selection cannot enable IPSView');
+    IPS_SetProperty($id, 'IPSViewVisuToolkitColorSource', $second);
+    IPS_ApplyChanges($id);
+    check($testPalettes[$second]['roles'] + $testPalettes[$second]['palette'], $colors($ips()), 'Independent IPSView palette');
+    check(true, str_contains($ips(), '--ipsview-critical: #C53756;'), 'Styled IPSView derives its critical color from the selected core');
+    $fields = $form($view);
+    foreach (['VisualizationThemeDangerColor', 'VisualizationThemeAccentColor', 'IPSViewStyleAccentColor', 'IPSViewStyleCriticalColor'] as $name) {
+        check(false, $fields[$name]['enabled'], 'Lock inherited selector ' . $name);
+    }
+    check(true, $fields['VisualizationThemeTextColor']['enabled'] ?? true, 'Keep local text available');
+    check(true, in_array($system, IPS_GetReferenceList($id), true), 'Toolkit preserves the system reference');
+    IPS_SetProperty($id, 'UseIPSViewStyle', false);
+    IPS_ApplyChanges($id);
+    check('#4050AA', $colors($ips())['violet'], 'Explicit color selection on the original camera layout');
+    check(false, str_contains($ips(), '--ipsview-role-view-background:'), 'Toolkit does not enable custom typography or layout');
+
+    $oldPage = $ips();
+    $testPalettes[$core]['roles']['error'] = 'invalid';
+    $view->MessageSink(time(), $core, IM_CHANGESETTINGS, []);
+    check('visu-toolkit-status', $view->reply['type'], 'Native palette update stays separate from camera requests');
+    check(false, isset($view->reply['colors']['--visu-toolkit-error']), 'Invalid color is discarded');
+    check(true, $form($view)['VisualizationThemeDangerColor']['enabled'], 'Missing color unlocks the original field');
+    check(true, $oldPage === $ips(), 'Tile updates do not replace the independently configured IPSView page');
+    $testPalettes[$second]['roles']['task'] = '#112244';
+    $view->MessageSink(time(), $second, IM_CHANGESETTINGS, []);
+    check('#112244', $colors($ips())['task'], 'The stored page refreshes even on the original layout');
+    IPS_SetProperty($id, 'UseIPSViewStyle', true);
+    IPS_SetProperty($id, 'IPSViewStyleSource', 2);
+    IPS_ApplyChanges($id);
+    check([], $colors($ips()), 'Leave presets untouched');
+    IPS_SetProperty($id, 'IPSViewStyleSource', 0);
+    IPS_ApplyChanges($id);
+    $view->MessageSink(time(), $second, OM_UNREGISTER, []);
+    check([], $colors($ips()), 'Removed source clears the stored palette');
+    check(true, str_contains($ips(), '--ipsview-critical: #223344;'), 'Restore local critical color');
+    IPS_SetProperty($id, 'VisuToolkitColorSource', 0);
+    IPS_SetProperty($id, 'IPSViewVisuToolkitColorSource', 0);
+    IPS_ApplyChanges($id);
+    check([], $colors($tile() . $ips()), 'Switch off both automatic sources');
+    check(0x112233, IPS_GetProperty($id, 'VisualizationThemeDangerColor'), 'Local colors are not overwritten');
+    check([$system], array_values(IPS_GetReferenceList($id)), 'Unsubscribe only from toolkit instances');
+
+    $original = value($camera, 'RecentAlerts');
+    check(true, str_contains($original, '<article'), 'Existing camera alerts available');
+    IPS_SetProperty($camera, 'VisuToolkitColorSource', $core);
+    IPS_ApplyChanges($camera);
+    $html = value($camera, 'RecentAlerts');
+    check(true, str_contains($html, ' strong{color:#E98423}') && str_contains($html, ' a{color:#894CC1}'), 'Alarm time and clip inherit their roles');
+    $fields = $form($cam);
+    check(false, isset($fields['IPSViewVisuToolkitColorSource']), 'Single HTML box has only one source');
+    check(false, $fields['VisualizationThemeHeadingColor']['enabled'], 'Lock inherited alarm time');
+    check(false, $fields['VisualizationThemeAccentColor']['enabled'], 'Lock inherited clip link');
+    $testPalettes[$core]['roles']['event'] = '#1177DD';
+    $cam->MessageSink(time(), $core, IM_CHANGESETTINGS, []);
+    check(true, str_contains(value($camera, 'RecentAlerts'), ' strong{color:#1177DD}'), 'Restyle cached alerts without polling');
+    $cam->MessageSink(time(), $core, OM_UNREGISTER, []);
+    check(true, $original === value($camera, 'RecentAlerts'), 'Exact alert markup restored after removal');
+    IPS_ApplyChanges($camera);
+    $cam->ReceiveData(BlueIris\DataMessage::encode(BlueIris\DataMessage::CAMERA_UPDATE, [
+        'cmd' => 'RecentAlerts', 'sname' => IPS_GetProperty($camera, 'ShortName'), 'payload' => []
+    ]));
+    $empty = value($camera, 'RecentAlerts');
+    check(true, str_contains($empty, ' p{color:#909192}') && str_contains($empty, '<p>'), 'Neutral marker for an empty list');
+    IPS_SetProperty($camera, 'VisuToolkitColorSource', 0);
+    IPS_ApplyChanges($camera);
+}

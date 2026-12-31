@@ -1,6 +1,7 @@
 {
     "translations": {
         "de": {
+            "Empty alert list": "Leere Alarmliste",
             "Use PTZ": "Verwendet PTZ",
             "Show FPS": "FPS anzeigen",
             "Short Name": "Kürzel",

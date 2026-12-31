@@ -6,6 +6,7 @@ require_once __DIR__ . '/../libs/DataMessage.php';
 require_once __DIR__ . '/../libs/StreamMedia.php';
 require_once __DIR__ . '/../libs/SnapshotMedia.php';
 require_once __DIR__ . '/../libs/OpenHomeAlarmLink.php';
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
 
 use BlueIris\DataMessage;
 use BlueIris\OpenHomeAlarmLink;
@@ -21,6 +22,15 @@ if (!trait_exists(VisualizationThemeConfigurationHelper::class, false)) {
 class SymconBlueIrisCam extends IPSModule
 {
     use VisualizationThemeConfigurationHelper;
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
+    // This HTML box has no historical status-only bindings or separate IPSView style.
+    protected const VISU_TOOLKIT_ROLES = [];
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'event'   => ['VisualizationThemeHeadingColor'],
+        'violet'  => ['VisualizationThemeAccentColor'],
+        'neutral' => []
+    ];
 
     protected const TILE_DESIGNER_AREAS = [
         'Text'       => [170, 188, 'AI results and messages'],
@@ -38,6 +48,7 @@ class SymconBlueIrisCam extends IPSModule
     {
         parent::Create();
         $this->RegisterVisualizationThemeProperties();
+        $this->RegisterVisuToolkitProperties();
 
         $this->ConnectParent('{E138AFDC-D1E0-B462-A5E5-AF24F57D4686}');
 
@@ -69,12 +80,28 @@ class SymconBlueIrisCam extends IPSModule
             . '<path d="M170 125h218M170 152h178M170 188h120" stroke="#43576a" stroke-width="9"/>'
             . '<path d="M54 242h120" stroke="#0967b0" stroke-width="6"/>';
         $guide = $this->VisualizationDesignerColorGuide(false, $style, 'Example of one alert. Preview images are unchanged.', $drawing, self::TILE_DESIGNER_AREAS);
+        if (method_exists($this, 'VisuToolkitColors')) {
+            $uses = [
+                'event'   => 'Date and time of the alert',
+                'violet'  => 'Links to recordings in UI3',
+                'neutral' => 'Empty alert list'
+            ];
+            foreach ($this->VisuToolkitColors(false) as $key => $color) {
+                $guide['items'][] = [
+                    'type'    => 'Label',
+                    'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])
+                ];
+            }
+        }
         $panel = $this->VisualizationDesignerPanel(false, $this->Translate('Recent alerts designer (HTML box)'), $style, $guide);
         foreach ($form['elements'] as $index => $element) {
             if (($element['name'] ?? '') === 'ShowRecentAlerts') {
                 array_splice($form['elements'], $index + 1, 0, [$panel]);
                 break;
             }
+        }
+        if (method_exists($this, 'VisuToolkitColors')) {
+            $form = $this->VisuToolkitForm($form);
         }
         return json_encode($form, JSON_THROW_ON_ERROR);
     }
@@ -84,6 +111,7 @@ class SymconBlueIrisCam extends IPSModule
         //Never delete this line!
         parent::ApplyChanges();
         $this->SetReceiveDataFilter('');
+        $this->ApplyVisuToolkit();
 
         $this->RegisterVariableBoolean('isTriggered', $this->Translate('Triggered'), '~Switch', 3);
         $this->RegisterVariableBoolean('isMotion', $this->Translate('Motion'), '~Switch', 2);
@@ -164,6 +192,14 @@ class SymconBlueIrisCam extends IPSModule
         $this->ConfigureSnapshotAction();
         $this->ConfigureAlarmVariables();
         $this->ConfigureOpenHomeAlarmStatus();
+    }
+
+    /** Follow color changes without polling the gateway or reloading camera previews. */
+    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    {
+        if (!$this->HandleVisuToolkitMessage($SenderID, $Message)) {
+            parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+        }
     }
 
     public function RequestAction($Ident, $Value)
@@ -385,6 +421,17 @@ class SymconBlueIrisCam extends IPSModule
         }
     }
 
+    /** Reapply the scoped stylesheet to an existing, enabled alert box. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($tile && $this->ReadPropertyBoolean('ShowRecentAlerts') && @IPS_GetObjectIDByIdent('RecentAlerts', $this->InstanceID)) {
+            $html = $this->GetValue('RecentAlerts');
+            if ($html !== '') {
+                $this->UpdateRecentAlertsStyle($html);
+            }
+        }
+    }
+
     private function AlarmEventsEnabled(): bool
     {
         return $this->ReadPropertyBoolean('EnableAlarmEvents') && $this->HasCameraShortName($this->ReadPropertyString('ShortName'));
@@ -530,8 +577,16 @@ class SymconBlueIrisCam extends IPSModule
             }
         }
         $colors = $this->VisualizationThemeColorOverrides();
+        if (method_exists($this, 'VisuToolkitColors')) {
+            $toolkit = $this->VisuToolkitColors(false);
+            foreach (['event' => '--symc-heading', 'violet' => '--symc-accent', 'neutral' => '--symc-neutral'] as $role => $token) {
+                if (isset($toolkit[$role])) {
+                    $colors[$token] = $toolkit[$role];
+                }
+            }
+        }
         $css = '';
-        foreach (['--symc-text' => '', '--symc-background' => '', '--symc-heading' => ' strong', '--symc-accent' => ' a'] as $token => $selector) {
+        foreach (['--symc-text' => '', '--symc-background' => '', '--symc-heading' => ' strong', '--symc-accent' => ' a', '--symc-neutral' => ' p'] as $token => $selector) {
             if (isset($colors[$token])) {
                 $property = $token === '--symc-background' ? 'background-color' : 'color';
                 $css .= '#blueiris-alerts-' . $this->InstanceID . $selector . '{' . $property . ':' . $colors[$token] . '}';

@@ -40,7 +40,7 @@ Bei bestehenden Instanzen bleibt die ursprüngliche Darstellung aktiv.
 
 Die optionale [Blue-Iris-Ansicht](SymconBlueIrisView) bündelt Systemstatus, Kameras, Bedienung und den Sammelstream in einer Symcon-Kachel oder in IPSView.
 
-Die Blue-Iris-Ansicht kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+Kachel und IPSView können getrennt alle acht Statusfarben und die Auswahlfarbe aus dem Visu Toolkit übernehmen. Für die HTML-Box der letzten Alarme wählst du die Farbquelle je Kamera. Bestehende Verknüpfungen behalten ihr bisheriges Verhalten.
 
 ## 2. Voraussetzungen
 

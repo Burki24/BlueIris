@@ -844,6 +844,9 @@ PEM;
     check(false, value($camera, 'isEnabled'), 'Camera deactivation updates the reported state');
     check(false, str_contains(json_encode($viewAsk('status', $group)), 'fixture.invalid'), 'The view never sends a media URL containing credentials');
 
+    require __DIR__ . '/visu-toolkit.php';
+    checkToolkitColors($system, $camera);
+
     if (is_string($openHomeAlarmRepo) && $openHomeAlarmRepo !== '') {
         require __DIR__ . '/openhomealarm.php';
         checkOpenHomeAlarmIntegration($gatewayModule, $cameraModule);
