@@ -14,7 +14,28 @@ html.ipsview-mode {
     font-style: var(--ipsview-role-font-style, normal);
     font-weight: var(--ipsview-role-font-weight, normal);
 }
-[data-error="true"] { color: var(--symc-danger, currentColor); }
+[data-error="true"]:not(:empty) {
+    background: var(--visu-toolkit-error, transparent);
+    color: var(--bi-on-error, var(--symc-danger, currentColor));
+}
+[data-error="true"][data-status]::before { content: none; }
+[data-status]:not(:empty)::before {
+    display: inline-block;
+    width: .65em;
+    height: .65em;
+    border-radius: 50%;
+    margin-inline-end: .4em;
+    vertical-align: .04em;
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+}
+[data-status="info"]::before { content: var(--bi-marker-info); background: var(--visu-toolkit-info); }
+[data-status="ok"]::before { content: var(--bi-marker-ok); background: var(--visu-toolkit-ok); }
+[data-status="warning"]::before { content: var(--bi-marker-warning); background: var(--visu-toolkit-warning); }
+[data-status="error"]::before { content: var(--bi-marker-error); background: var(--visu-toolkit-error); }
+[data-status="event"]::before { content: var(--bi-marker-event); background: var(--visu-toolkit-event); }
+[data-status="task"]::before { content: var(--bi-marker-task); background: var(--visu-toolkit-task); }
+[data-status="neutral"]::before { content: var(--bi-marker-neutral); background: var(--visu-toolkit-neutral); }
+[data-status="all"]::before { content: var(--bi-marker-all); background: var(--visu-toolkit-all); }
 body { margin: 0; }
 [hidden] { display: none !important; }
 #blueiris {
@@ -61,8 +82,8 @@ button, select {
 }
 button { cursor: pointer; }
 button[aria-pressed="true"] {
-    border-color: var(--symc-accent, var(--accent-color, #59cbe8));
-    background: color-mix(in srgb, var(--symc-accent, var(--accent-color, #59cbe8)) 12%, var(--symc-background, var(--card-color, #18212a)));
+    border-color: var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8)));
+    background: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8))) 12%, var(--symc-background, var(--card-color, #18212a)));
     font-weight: 600;
 }
 button:disabled { opacity: .6; cursor: default; }

@@ -11,7 +11,23 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 
 ## Farben und Schrift
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Fehlermeldungen. Die Verknüpfungen mit Kameras und Streams bleiben erhalten. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+**Farben aus Visu Toolkit** findest du getrennt im Kachel- und im IPSView-Designer, sobald eine kompatible Visu Zentrale vorhanden ist. Wähle **Farben übernehmen** oder bei mehreren Zentralen den gewünschten Eintrag und speichere. Ein Schritt pro Ausgabe genügt. Die Farbkarte zeigt die übernommenen Farben.
+
+| Farbe | Verwendung |
+| --- | --- |
+| Information (`info`) | Informationen, Profil und Streamstart |
+| Erfolg (`ok`) | Verbindung, erreichbare Kameras und bestätigte Befehle |
+| Warnung (`warning`) | Warnungen, Signalverlust und pausierte Kameras |
+| Fehler (`error`) | Fehler und fehlende Verbindungen |
+| Ereignis (`event`) | Aufnahmen und Alarme |
+| Aufgabe (`task`) | Laufende Befehle |
+| Neutral (`neutral`) | Deaktivierte Kameras und leere Alarmlisten |
+| Alle (`all`) | Kameraübersicht |
+| Violett (`violet`) | Aktive Ansicht und ausgewählte Kamera |
+
+Die Automatik hat für die aufgeführten Farben Vorrang. Deine eigenen Werte bleiben gespeichert. Bei **Aus**, einer fehlenden Farbe oder einer nicht erreichbaren Zentrale gilt wieder die jeweilige lokale Darstellung. Livebilder, Vorschaubilder und Aufnahmen behalten ihre Farben.
+
+**Bisherige Einstellung (nur Statusfarben)** erhält die alte Verknüpfung für die Fehlerfarbe. Dabei haben eigene Anpassungen Vorrang. Für IPSView setzt diese alte Verknüpfung wie bisher den aktivierten eigenen Stil voraus.
 
 Im **Kachel-Designer** kannst du Text, Hintergrund, Auswahl und Fehler
 gestalten. Unveränderte Farben folgen weiterhin der Symcon-Kachel.
@@ -19,8 +35,9 @@ gestalten. Unveränderte Farben folgen weiterhin der Symcon-Kachel.
 Für IPSView bleibt die bisherige Darstellung der Standard. Aktiviere unter
 **IPSView-Designer → Ausgabe und Verbindung** die Option **Eingestellten
 IPSView-Stil für die Kameraansicht verwenden**. Unter **Stil, Farben und
-Schrift** wählst du den gewünschten Stil aus. Das Abschalten der Option
-stellt die ursprüngliche Darstellung wieder her und erhält deine Stilwerte.
+Schrift** wählst du den gewünschten Stil aus. Bei der Quelle **Benutzerdefinierter Stil** kannst du die
+automatische Farbübernahme auch ohne diese Option in der ursprünglichen
+Kameraansicht nutzen. Vorlagen bleiben unverändert.
 
 Die **Farbzuordnung** zeigt die Wirkung auf Navigation und Meldungen.
 Livebilder und Aufnahmen behalten ihre Farben. Steuerungsrechte werden

@@ -191,22 +191,50 @@ function profileStatus(state) {
     return [state.profileName, t(['Schedule', 'Hold', 'Temporary'][state.profileMode] ?? '')].filter(Boolean).join(' · ');
 }
 
+// Keep status text readable even when a supplied color matches the page background.
+// The toolkit style is injected after the application script in native tiles.
+function updateToolkitMarkers() {
+    const root = document.documentElement;
+    const style = getComputedStyle(root);
+    for (const role of ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all']) {
+        const color = style.getPropertyValue('--visu-toolkit-' + role).trim();
+        if (!/^#[0-9a-f]{6}$/i.test(color)) {
+            root.style.removeProperty('--bi-marker-' + role);
+            if (role === 'error') root.style.removeProperty('--bi-on-error');
+            continue;
+        }
+        root.style.setProperty('--bi-marker-' + role, '""');
+        if (role === 'error') {
+            const [r, g, b] = color.slice(1).match(/../g).map(pair => {
+                const v = parseInt(pair, 16) / 255;
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            const luminance = .2126 * r + .7152 * g + .0722 * b;
+            root.style.setProperty('--bi-on-error', luminance > .179 ? '#000' : '#fff');
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', updateToolkitMarkers);
+window.addEventListener('visu-toolkit-colors', updateToolkitMarkers);
+
 function renderSummary(state) {
     byId('system-name').textContent = state.label;
     const values = [
-        ['Connection', t(state.connected ? 'Connected' : 'Unavailable')],
+        ['Connection', t(state.connected ? 'Connected' : 'Unavailable'), state.connected ? 'ok' : 'error'],
         ['Last successful connection', state.last ? new Date(state.last * 1000).toLocaleString() : null],
-        ['Profile', profileStatus(state)],
+        ['Profile', profileStatus(state), 'info'],
         ['Cameras without signal', state.noSignal],
-        ['Warnings', state.warnings],
+        ['Warnings', state.warnings, state.warnings > 0 ? 'warning' : ''],
         ['Storage', state.storage]
     ];
     const status = byId('status');
     status.replaceChildren();
-    for (const [label, value] of values) {
+    for (const [label, value, role] of values) {
         const term = document.createElement('dt');
         term.textContent = t(label);
         const definition = document.createElement('dd');
+        if (role) definition.dataset.status = role;
         definition.textContent = text(value);
         status.append(term, definition);
     }
@@ -215,16 +243,30 @@ function renderSummary(state) {
 function renderCameraList(cameras, individual) {
     setOptions(byId('cameras'), [[0, t('Choose a camera')], ...cameras.map(c => [c.id, c.name])], selected);
     const list = byId('camera-list');
-    const entries = cameras.map(camera => [camera.id, camera.name + (camera.enabled === false ? ' · ' + t('Disabled')
-        : camera.loss === true ? ' · ' + t('No signal') : camera.on === false ? ' · ' + t('Unavailable') : '')]);
+    const entries = cameras.map(camera => {
+        let label = camera.name;
+        let role = camera.on === true ? 'ok' : '';
+        if (camera.enabled === false) {
+            label += ' · ' + t('Disabled');
+            role = 'neutral';
+        } else if (camera.loss === true) {
+            label += ' · ' + t('No signal');
+            role = 'warning';
+        } else if (camera.on === false) {
+            label += ' · ' + t('Unavailable');
+            role = 'error';
+        }
+        return [camera.id, label, role];
+    });
     const key = JSON.stringify(entries);
     if (key !== cameraListKey && !list.contains(document.activeElement)) {
         cameraListKey = key;
-        list.replaceChildren(...entries.map(([id, label]) => {
+        list.replaceChildren(...entries.map(([id, label, role]) => {
             const item = document.createElement('li');
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.camera = id;
+            button.dataset.status = role;
             button.textContent = label;
             button.addEventListener('click', () => navigate('cameras', id));
             item.append(button);
@@ -269,7 +311,16 @@ function renderDetails(detail) {
     byId('native').hidden = !detail.native || typeof window.openObject !== 'function';
     byId('play').hidden = !detail.live || streaming;
     byId('stop').hidden = !streaming;
-    byId('camera-status').textContent = [detail.disabled ? t('Disabled') : '', detail.paused ? t('Paused') : '', detail.recording ? t('Recording') : ''].filter(Boolean).join(' · ');
+    const status = byId('camera-status');
+    status.replaceChildren();
+    for (const [active, label, role] of [[detail.disabled, 'Disabled', 'neutral'], [detail.paused, 'Paused', 'warning'], [detail.recording, 'Recording', 'event']]) {
+        if (!active) continue;
+        const item = document.createElement('span');
+        item.dataset.status = role;
+        item.textContent = t(label);
+        if (status.childElementCount) status.append(' · ');
+        status.append(item);
+    }
     byId('pause').hidden = !detail.control;
     byId('pause').disabled = detail.paused === true;
     byId('record').hidden = !detail.control || typeof detail.manual !== 'boolean';
@@ -293,6 +344,7 @@ function renderAlerts(html) {
             article.append(image);
         }
         const caption = document.createElement('p');
+        caption.dataset.status = 'event';
         caption.textContent = Array.from(row.childNodes)
             .filter(node => node.nodeType === Node.TEXT_NODE || node.nodeName === 'STRONG')
             .map(node => node.textContent.trim()).filter(Boolean).join(' · ');
@@ -308,6 +360,7 @@ function renderAlerts(html) {
         }
         list.append(article);
     }
+    list.dataset.status = list.childElementCount === 0 ? 'neutral' : '';
     if (list.childElementCount === 0) list.textContent = t('No recent alerts');
 }
 
@@ -381,9 +434,11 @@ async function playStream() {
     const request = streamRequest;
     const message = byId('stream-status');
     if (page !== 'cameras' || cameraSection !== 'live' || !detail?.live) {
+        message.dataset.status = 'neutral';
         message.textContent = t('No compatible live stream is configured.');
         return;
     }
+    message.dataset.status = 'info';
     streaming = true;
     byId('play').hidden = true;
     byId('stop').hidden = false;
@@ -405,6 +460,7 @@ async function playStream() {
     } catch (error) {
         if (request !== streamRequest) return;
         stopStream();
+        message.dataset.status = 'error';
         message.textContent = error.message;
     }
 }
@@ -433,8 +489,9 @@ async function navigate(nextPage, camera = 0, section = 'live') {
     await refresh();
 }
 
-function setFeedback(element, text, error = false) {
+function setFeedback(element, text, error = false, role = 'ok') {
     element.dataset.error = String(error);
+    element.dataset.status = text ? (error ? 'error' : role) : '';
     element.textContent = text;
 }
 
@@ -444,7 +501,7 @@ async function control(action, value, camera = selected) {
     ++statusRevision;
     const revision = selectionRevision;
     const feedback = byId(action === 'ptz' ? 'ptz-status' : 'feedback');
-    setFeedback(feedback, t('Waiting for Blue Iris…'));
+    setFeedback(feedback, t('Waiting for Blue Iris…'), false, 'task');
     try {
         const result = await send(action, camera, value);
         if (disposed || selectionRevision !== revision) return;
@@ -511,6 +568,7 @@ window.SymconVisualizationInteraction?.registerWheelRegion(imageFrame, event => 
 picture.addEventListener('error', () => {
     if (!picture.hasAttribute('src')) return;
     stopStream();
+    byId('stream-status').dataset.status = 'error';
     byId('stream-status').textContent = t('Live stream could not be opened.');
 });
 byId('overview').addEventListener('click', () => navigate('cameras'));

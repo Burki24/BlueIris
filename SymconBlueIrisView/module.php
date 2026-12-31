@@ -12,7 +12,9 @@ use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 if (!trait_exists(VisualizationThemeConfigurationHelper::class, false)) {
     require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
 }
-require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
+if (!trait_exists(IPSViewStyleHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
+}
 
 if (!trait_exists(IPSViewHTMLPageHelper::class, false)) {
     require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
@@ -32,6 +34,17 @@ class BlueIrisView extends IPSModuleStrict
 
     protected const VISU_TOOLKIT_ROLES = ['error'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['error'];
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'error'   => ['VisualizationThemeDangerColor', 'IPSViewStyleCriticalColor'],
+        'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor'],
+        'info'    => [],
+        'ok'      => [],
+        'warning' => [],
+        'event'   => [],
+        'task'    => [],
+        'neutral' => [],
+        'all'     => []
+    ];
 
     protected const TILE_DESIGNER_AREAS = [
         'Text'       => [107, 130, 'Camera names, navigation and controls'],
@@ -198,6 +211,11 @@ class BlueIrisView extends IPSModuleStrict
             foreach ($this->VisualizationThemeColorOverrides() as $token => $color) {
                 $css .= ':root { ' . $token . ': ' . $color . '; }';
             }
+        }
+        // An explicit toolkit selection also works on the original camera layout.
+        // Leave the legacy error-only link tied to the configured IPSView style.
+        if ($ipsView && method_exists($this, 'VisuToolkitColors') && $this->VisuToolkitColors(true)) {
+            $css .= $this->VisuToolkitStatusCSS(true);
         }
         return $this->RenderVisualizationHTMLPage($ipsView, [
             'title'               => $this->Translate('Blue Iris view'),
@@ -428,13 +446,33 @@ class BlueIrisView extends IPSModuleStrict
         <path d="M252 184l45-37 45 37v44h-90z" fill="#8da3b4"/><path d="M243 186l54-45 54 45" stroke="#bbceda" fill="none" stroke-width="7"/>
         <path d="M43 94h228" stroke="#f59a90" stroke-width="8"/>
         SVG;
-        return $this->VisualizationDesignerColorGuide(
+        $guide = $this->VisualizationDesignerColorGuide(
             $ipsView,
             $style,
             'Camera view. The example shows a selected view and an error. Images, video and recordings keep their original colors.',
             $drawing,
             $ipsView ? static::IPSVIEW_DESIGNER_AREAS : static::TILE_DESIGNER_AREAS
         );
+        if (method_exists($this, 'VisuToolkitColors')) {
+            $uses = [
+                'info'    => 'System information and stream startup',
+                'ok'      => 'Connected cameras and confirmed commands',
+                'warning' => 'Warnings, signal loss and paused cameras',
+                'error'   => 'Errors and unavailable connections',
+                'event'   => 'Recordings and recent alerts',
+                'task'    => 'Pending commands',
+                'neutral' => 'Disabled cameras and empty alert lists',
+                'all'     => 'Overview of all cameras',
+                'violet'  => 'Selected view and camera'
+            ];
+            foreach ($this->VisuToolkitColors($ipsView) as $key => $color) {
+                $guide['items'][] = [
+                    'type'    => 'Label',
+                    'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])
+                ];
+            }
+        }
+        return $guide;
     }
 
     /** Apply inherited roles before native colors and contrast are derived. */
@@ -446,7 +484,7 @@ class BlueIrisView extends IPSModuleStrict
     /** Refresh stored output independently of the open tile and its interaction state. */
     private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
     {
-        if ($ipsView && $this->IsIPSViewHTMLPageEnabled() && $this->ReadPropertyBoolean('UseIPSViewStyle')) {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable('IPSViewPage', $this->GetIPSViewHTML());
         }
     }
