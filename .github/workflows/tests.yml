@@ -24,7 +24,7 @@ jobs:
           ref: f5a55625da66d7ac152a6400ad978bae664cc2be
           path: tests/stubs
           persist-credentials: false
-      - uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0
+      - uses: Burki24/Symcon_ModuleCI/php-tests@v1.3.0
         with:
           php-extensions: curl
           setup-python: 'false'
