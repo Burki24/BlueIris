@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once (getenv('SYMCON_MODULE_CI_ROOT') ?: dirname(__DIR__, 2) . '/Symcon_ModuleCI') . '/php-tests/scripts/VisuToolkitCheck.php';
+VisuToolkitCheck::colors(dirname(__DIR__));
+
 final class TestVisuCore extends IPSModuleStrict
 {
     public function Create(): void
@@ -104,6 +107,7 @@ function checkToolkitColors(int $system, int $camera): void
     IPS_ApplyChanges($id);
     check($testPalettes[$second]['roles'] + $testPalettes[$second]['palette'], $colors($ips()), 'Independent IPSView palette');
     check(true, str_contains($ips(), '--ipsview-critical: #C53756;'), 'Styled IPSView derives its critical color from the selected core');
+    VisuToolkitCheck::form(json_decode($view->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR)['elements'], $core);
     $fields = $form($view);
     foreach (['VisualizationThemeDangerColor', 'VisualizationThemeAccentColor', 'IPSViewStyleAccentColor', 'IPSViewStyleCriticalColor'] as $name) {
         check(false, $fields[$name]['enabled'], 'Lock inherited selector ' . $name);
@@ -169,6 +173,7 @@ function checkToolkitColors(int $system, int $camera): void
     IPS_ApplyChanges($camera);
     $html = value($camera, 'RecentAlerts');
     check(true, str_contains($html, ' strong{color:#E98423}') && str_contains($html, ' a{color:#894CC1}'), 'Alarm time and clip inherit their roles');
+    VisuToolkitCheck::form(json_decode($cam->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR)['elements'], $core, false);
     $fields = $form($cam);
     check(false, isset($fields['IPSViewVisuToolkitDesignSelection']), 'Single HTML box has only one source');
     check(false, $fields['VisualizationThemeHeadingColor']['enabled'], 'Lock inherited alarm time');
