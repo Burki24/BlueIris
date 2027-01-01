@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 final class TestVisuCore extends IPSModuleStrict
 {
+    public function Create(): void
+    {
+        parent::Create();
+        $this->RegisterPropertyInteger('Visualization', 0);
+    }
+
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
@@ -38,9 +44,17 @@ function checkToolkitColors(int $system, int $camera): void
     $modules[$moduleID] = array_replace($modules[$viewID], [
         'Class' => TestVisuCore::class, 'ModuleID' => $moduleID, 'ModuleName' => 'Visu Core'
     ]);
+    $tileModule = '{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}';
+    $modules[$tileModule] = array_replace($modules[$moduleID], ['ModuleID' => $tileModule, 'ModuleName' => 'Tile Visualization']);
     $registry->setValue(null, $modules);
+    $visualization = IPS_CreateInstance($tileModule);
+    IPS_ApplyChanges($visualization);
     $core = IPS_CreateInstance($moduleID);
+    IPS_SetProperty($core, 'Visualization', $visualization);
     $second = IPS_CreateInstance($moduleID);
+    IPS_SetProperty($second, 'Visualization', $visualization);
+    IPS_ApplyChanges($core);
+    IPS_ApplyChanges($second);
     $testPalettes[$core] = [
         'version' => 1,
         'roles'   => [
@@ -49,6 +63,7 @@ function checkToolkitColors(int $system, int $camera): void
         ],
         'palette' => ['violet' => '#894CC1']
     ];
+    $testPalettes[$core]['design'] = ['accentColor' => '#00CDAB', 'onAccentColor' => '#FFFFFF', 'defaultCardColor' => '#FFFFFF', 'onDefaultCardColor' => '#000000'];
     $testPalettes[$second] = $testPalettes[$core];
     $testPalettes[$second]['palette']['violet'] = '#4050AA';
 
@@ -95,6 +110,15 @@ function checkToolkitColors(int $system, int $camera): void
     }
     check(true, $fields['VisualizationThemeTextColor']['enabled'] ?? true, 'Keep local text available');
     check(true, in_array($system, IPS_GetReferenceList($id), true), 'Toolkit preserves the system reference');
+    foreach (['VisuToolkitUseDesign', 'IPSViewVisuToolkitUseDesign'] as $setting) {
+        IPS_SetProperty($id, $setting, true);
+    }
+    IPS_SetProperty($id, 'IPSViewAutoSelectionContrast', true);
+    IPS_ApplyChanges($id);
+    check(true, str_contains($tile(), '--visu-toolkit-design-accent:#00CDAB;'), 'Use the linked design for the tile');
+    check(true, str_contains($ips(), '--visu-toolkit-selection-text:#000000;'), 'Correct IPSView independently');
+    IPS_SetProperty($id, 'VisuToolkitUseDesign', false);
+    IPS_SetProperty($id, 'IPSViewVisuToolkitUseDesign', false);
     IPS_SetProperty($id, 'UseIPSViewStyle', false);
     IPS_ApplyChanges($id);
     check('#4050AA', $colors($ips())['violet'], 'Explicit color selection on the original camera layout');
@@ -133,9 +157,15 @@ function checkToolkitColors(int $system, int $camera): void
     $html = value($camera, 'RecentAlerts');
     check(true, str_contains($html, ' strong{color:#E98423}') && str_contains($html, ' a{color:#894CC1}'), 'Alarm time and clip inherit their roles');
     $fields = $form($cam);
-    check(false, isset($fields['IPSViewVisuToolkitColorSource']), 'Single HTML box has only one source');
+    check(false, isset($fields['IPSViewVisuToolkitDesignSelection']), 'Single HTML box has only one source');
     check(false, $fields['VisualizationThemeHeadingColor']['enabled'], 'Lock inherited alarm time');
     check(false, $fields['VisualizationThemeAccentColor']['enabled'], 'Lock inherited clip link');
+    IPS_SetProperty($camera, 'VisuToolkitUseDesign', true);
+    IPS_SetProperty($camera, 'TileAutoSelectionContrast', true);
+    IPS_ApplyChanges($camera);
+    check(true, str_contains(value($camera, 'RecentAlerts'), ':active{background-color:#00CDAB;color:#000000}'), 'Correct the focused alert link');
+    IPS_SetProperty($camera, 'VisuToolkitUseDesign', false);
+    IPS_ApplyChanges($camera);
     $testPalettes[$core]['roles']['event'] = '#1177DD';
     $cam->MessageSink(time(), $core, IM_CHANGESETTINGS, []);
     check(true, str_contains(value($camera, 'RecentAlerts'), ' strong{color:#1177DD}'), 'Restyle cached alerts without polling');

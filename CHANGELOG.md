@@ -6,6 +6,10 @@ Für das Update von `2.0.2.0` auf die Blue-Iris-Version 3 ist mindestens Symcon 
 
 ## Neu
 
+- Bei vollständiger Designübernahme aus dem Visu Toolkit hat die Akzentfarbe
+  für Auswahl und Fokus Vorrang. Die automatische Textkorrektur für die Auswahl
+  lässt sich je Ausgabe einschalten und ist zunächst deaktiviert.
+
 - Einzelkameras lassen sich in der Symcon-Kachel und in IPSView als Großansicht öffnen. Im Popup kannst du das Livebild zoomen und den vergrößerten Ausschnitt verschieben.
 - **Alle Kameras** lässt sich in der Symcon-Kachel und in IPSView als Großansicht öffnen. Das Popup verwendet den laufenden Sammelstream.
 - Kachel und IPSView können getrennt alle acht Statusfarben und die Auswahlfarbe aus dem Visu Toolkit übernehmen. Für die HTML-Box der letzten Alarme wählst du die Farbquelle je Kamera. Bestehende Verknüpfungen behalten ihr bisheriges Verhalten.
