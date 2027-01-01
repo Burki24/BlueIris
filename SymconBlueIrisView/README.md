@@ -24,6 +24,14 @@ Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
 Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
 Du kannst die Korrektur für Kachel und IPSView getrennt aktivieren.
 
+Unter **Aufnahmen** übernimmt die Ansicht die Linkfarben der jeweiligen Kamera.
+Hat die Kamera keine eigene Linkfarbe, gilt der Violett-Ton der gewählten
+Palette oder die normale Textfarbe. Ein vollständiges Design mit Akzentfarbe
+in der Ansicht hat Vorrang. Dann prüft die optionale Kontrastkorrektur auch
+die UI3-Links auf dem Hintergrund der jeweiligen Ausgabe. Beim Fokussieren
+oder Drücken eines Links wird die Akzentfarbe zum Hintergrund. Die Ansicht
+prüft die Schriftfarbe dafür gesondert.
+
 | Farbe | Verwendung |
 | --- | --- |
 | Information (`info`) | Informationen, Profil und Streamstart |

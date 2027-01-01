@@ -63,9 +63,9 @@ Unter **Zusätzliche Kamerasteuerung aktivieren** kannst du die folgenden Aktion
 
 Die Funktion ist pro Kamera optional. Das Gateway aktualisiert die Alarme höchstens einmal pro Minute. Wenn die gemeinsame Liste von Blue Iris ihr Limit erreicht, fragt das Gateway fehlende Alarme für einzelne Kameras gezielt ab. Bei einer fehlgeschlagenen Listenabfrage bleibt die letzte Übersicht erhalten. Ein Vorschaubild erscheint, wenn Blue Iris für den Alarm ein JPEG bereitstellt.
 
-Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hintergrund und UI3-Links separat einfärben. Aktiviere **Eigene Alarmfarben verwenden** und ändere die gewünschten Farben. Die Änderung gilt sofort für bereits angezeigte Alarme. Ausschalten stellt die bisherige Darstellung wieder her. Vorschaubilder und die separate Blue-Iris-Ansicht bleiben unverändert.
+Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hintergrund und UI3-Links separat einfärben. Aktiviere **Eigene Alarmfarben verwenden** und ändere die gewünschten Farben. Die Änderung gilt sofort für bereits angezeigte Alarme. Ausschalten stellt die bisherige Darstellung wieder her. Vorschaubilder bleiben unverändert. Die Blue-Iris-Ansicht kann die Linkfarben der Kamera übernehmen.
 
-Mit dem Visu Toolkit verwendet die HTML-Box die Ereignisfarbe für Zeitstempel und Neutral für die leere Liste. UI3-Links erhalten die Design-Akzentfarbe oder ersatzweise Violett. Die Korrektur wirkt beim Fokussieren und Aktivieren der Links.
+Mit dem Visu Toolkit verwendet die HTML-Box die Ereignisfarbe für Zeitstempel und Neutral für die leere Liste. UI3-Links erhalten die Design-Akzentfarbe oder ersatzweise Violett. Bei aktivierter Kontrastkorrektur prüft das Modul die Linkfarbe auf dem Hintergrund der Alarmliste. Bei Tastaturfokus oder beim Drücken bleibt der Hintergrund in der Akzentfarbe. Dann wird die Schrift auf dieser Farbe geprüft.
 
 Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
 oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
@@ -75,7 +75,8 @@ bisherige Farbzuordnung erhalten.
 
 **Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
 Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
-Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
+Auswahl Schwarz oder Weiß. Dasselbe gilt für die UI3-Links in der Alarmliste.
+Gut lesbare Farben und gespeicherte Einstellungen bleiben erhalten.
 
 ### Alarmereignisse für Automationen
 

@@ -117,6 +117,19 @@ function checkToolkitColors(int $system, int $camera): void
     IPS_ApplyChanges($id);
     check(true, str_contains($tile(), '--visu-toolkit-design-accent:#00CDAB;'), 'Use the linked design for the tile');
     check(true, str_contains($ips(), '--visu-toolkit-selection-text:#000000;'), 'Correct IPSView independently');
+    $clipContrast = static function () use ($view, $camera): array
+    {
+        $request = json_encode(['operation' => 'status', 'camera' => $camera], JSON_THROW_ON_ERROR);
+        $view->RequestAction('BlueIrisView', $request);
+        $tileState = $view->reply['state'];
+        $ipsState = $view->RequestFromIPSView($request)['state'];
+        return [$tileState['autoClipContrast'] ?? false, $ipsState['autoClipContrast'] ?? false];
+    };
+    check([false, true], $clipContrast(), 'Only IPSView corrects clip links');
+    IPS_SetProperty($id, 'TileAutoSelectionContrast', true);
+    IPS_SetProperty($id, 'IPSViewAutoSelectionContrast', false);
+    IPS_ApplyChanges($id);
+    check([true, false], $clipContrast(), 'Update link contrast independently on the next status request');
     IPS_SetProperty($id, 'VisuToolkitUseDesign', false);
     IPS_SetProperty($id, 'IPSViewVisuToolkitUseDesign', false);
     IPS_SetProperty($id, 'UseIPSViewStyle', false);
@@ -160,12 +173,33 @@ function checkToolkitColors(int $system, int $camera): void
     check(false, isset($fields['IPSViewVisuToolkitDesignSelection']), 'Single HTML box has only one source');
     check(false, $fields['VisualizationThemeHeadingColor']['enabled'], 'Lock inherited alarm time');
     check(false, $fields['VisualizationThemeAccentColor']['enabled'], 'Lock inherited clip link');
+    // A cached 3.33 wrapper must be replaced on the first update, without polling.
+    SetValue(IPS_GetObjectIDByIdent('RecentAlerts', $camera), '<div id="blueiris-alerts-' . $camera . '"><style></style>' . $original . '</div>');
     IPS_SetProperty($camera, 'VisuToolkitUseDesign', true);
+    IPS_ApplyChanges($camera);
+    $styled = value($camera, 'RecentAlerts');
+    check(1, substr_count($styled, '<div id="blueiris-alerts-'), 'Replace the legacy wrapper');
+    check(true, str_contains($styled, ' a{color:#00CDAB}') && str_contains($styled, ':active{background-color:#00CDAB;color:#FFFFFF}'), 'Preserve the design without correction');
     IPS_SetProperty($camera, 'TileAutoSelectionContrast', true);
     IPS_ApplyChanges($camera);
     check(true, str_contains(value($camera, 'RecentAlerts'), ':active{background-color:#00CDAB;color:#000000}'), 'Correct the focused alert link');
+    $corrected = value($camera, 'RecentAlerts');
+    check(true, str_contains($corrected, ' a{color:#000000}'), 'Correct normal links against the white card');
+    foreach (['color' => '#000000', 'background' => '#FFFFFF', 'focus' => '#00CDAB', 'text' => '#000000'] as $name => $hex) {
+        check(true, str_contains($corrected, 'data-clip-' . $name . '="' . $hex . '"'), 'Share only the resolved clip color ' . $name);
+    }
+    check(true, str_contains($corrected, $original), 'Keep cached articles, thumbnails and links intact');
+    foreach ([['#001122', '#FFFFFF', '#001122'], ['#111111', '#000000', '#FFFFFF'], ['#767676', '#FFFFFF', '#767676'], ['#777777', '#FFFFFF', '#000000']] as [$accent, $card, $expected]) {
+        $testPalettes[$core]['design']['accentColor'] = $accent;
+        $testPalettes[$core]['design']['defaultCardColor'] = $card;
+        $cam->MessageSink(time(), $core, IM_CHANGESETTINGS, []);
+        $restyled = value($camera, 'RecentAlerts');
+        check(true, str_contains($restyled, ' a{color:' . $expected . '}'), 'Check normal link contrast for ' . $accent);
+        check(1, substr_count($restyled, 'data-clip-color='), 'Palette changes replace link metadata');
+    }
     IPS_SetProperty($camera, 'VisuToolkitUseDesign', false);
     IPS_ApplyChanges($camera);
+    check($html, value($camera, 'RecentAlerts'), 'Palette-only mode removes all design overrides');
     $testPalettes[$core]['roles']['event'] = '#1177DD';
     $cam->MessageSink(time(), $core, IM_CHANGESETTINGS, []);
     check(true, str_contains(value($camera, 'RecentAlerts'), ' strong{color:#1177DD}'), 'Restyle cached alerts without polling');

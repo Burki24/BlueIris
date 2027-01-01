@@ -341,6 +341,10 @@ class BlueIrisView extends IPSModuleStrict
             'cameras'     => $cameras,
             'detail'      => null
         ];
+        // The switch can change while a client still displays the same cached alerts.
+        if (method_exists($this, 'VisuToolkitSelectionColors') && $this->ReadPropertyBoolean($ipsView ? 'IPSViewAutoSelectionContrast' : 'TileAutoSelectionContrast')) {
+            $state['autoClipContrast'] = true;
+        }
         $selected = $selected === 0 ? $all : $selected;
         $kind = $this->CameraKind($selected, $gateway);
         if ($kind !== '') {
