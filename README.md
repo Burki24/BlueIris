@@ -40,7 +40,37 @@ Bei bestehenden Instanzen bleibt die ursprüngliche Darstellung aktiv.
 
 Die optionale [Blue-Iris-Ansicht](SymconBlueIrisView) bündelt Systemstatus, Kameras, Bedienung und den Sammelstream in einer Symcon-Kachel oder in IPSView.
 
-Kachel und IPSView können getrennt alle acht Statusfarben und die Auswahlfarbe aus dem Visu Toolkit übernehmen. Für die HTML-Box der letzten Alarme wählst du die Farbquelle je Kamera. Bestehende Verknüpfungen behalten ihr bisheriges Verhalten.
+### Visu Toolkit
+
+Die [Blue-Iris-Ansicht](SymconBlueIrisView/README.md) verwendet alle acht Farbrollen. Für die HTML-Box **Letzte Alarme** wählst du die Quelle im [Designer der jeweiligen Kamera](SymconBlueIrisCam/README.md).
+
+Mit dem [Visu Toolkit von Heiko (pitti)](https://community.symcon.de/t/modul-visu-toolkit-html-kacheln-ohne-flackern/145216) kann eine **Visu Zentrale** die Farben mehrerer Ansichten steuern. Die Farben werden automatisch zugeordnet. Die eigene Gestaltung funktioniert auch ohne Toolkit.
+
+1. Richte im Visu Toolkit eine **Visu Zentrale** ein. Für das vollständige Design brauchst du Visu Toolkit ab Version 1.5 und eine Kachelvisualisierung mit eigenem Design. Wähle diese Visualisierung in der Zentrale aus.
+2. Öffne den Designer der gewünschten Ausgabe. Wähle unter **Gestaltungsquelle** die Zentrale und den gewünschten Umfang. Bei mehreren Zentralen helfen Name und Instanz-ID bei der Auswahl.
+3. Speichere mit **Übernehmen**. Prüfe danach im Designer, welche Farben die Zentrale liefert.
+
+| Gestaltungsquelle | Wirkung |
+| --- | --- |
+| **Eigene Gestaltung verwenden** | Das ist die Voreinstellung. Mit dieser Wahl gelten wieder die gespeicherten lokalen Einstellungen. |
+| **Farben aus Visu Toolkit übernehmen** | Die Ansicht übernimmt die passenden Palettenfarben und Farbrollen. |
+| **Vollständiges Design aus Visu Toolkit übernehmen** | Zusätzlich gelten die passenden Designwerte der Kachelvisualisierung, etwa für Hintergrund, Text und Akzent. |
+
+**Farbrollen** beschreiben, wofür eine Farbe steht. Das Toolkit unterscheidet Information (`info`), Erfolg (`ok`), Warnung (`warning`), Fehler (`error`), Ereignis (`event`), Aufgabe (`task`), Neutral (`neutral`) und Alle (`all`). Jede Ansicht nutzt die für sie passenden Rollen.
+
+In der Alarmliste färbt **Ereignis** die Zeitstempel. UI3-Links nutzen dort den Design-Akzent oder ersatzweise Violett. Die Kamerabilder bleiben unverändert.
+
+Beim vollständigen Design hat die **Design-Akzentfarbe** für Auswahl und Fokus Vorrang. Fehlt sie, gilt die bisherige Farbzuordnung.
+
+**Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)** ist standardmäßig aus. Schalte die Option ein, wenn der Auswahltext auf der übernommenen Akzentfarbe schwer lesbar ist. Bei einem Kontrast unter 4,5:1 wechselt die Schrift zu Schwarz oder Weiß. Die gespeicherten Farben bleiben erhalten.
+
+**Wenn die Auswahl oder Farben fehlen**
+
+- Ohne kompatible Zentrale und ohne gespeicherte Zuordnung bleibt die Auswahl ausgeblendet.
+- Beim vollständigen Design bedeutet **16/16**, dass die Zentrale alle 16 Designparameter liefert. Welche davon die Ansicht verwendet, hängt vom Modul ab.
+- Fehlt das eigene Design, bleiben die verfügbaren Toolkit-Farben aktiv. Für fehlende Werte und bei Ausfall der Zentrale gelten die bisherigen Einstellungen.
+
+Kachel und IPSView haben jeweils eine eigene **Gestaltungsquelle**. In IPSView gilt die Übernahme nur für den eigenen Stil. Vorlagen und Medien behalten ihre Gestaltung. Bestehende Verknüpfungen für Statusfarben behalten ihre bisherige Wirkung.
 
 ## 2. Voraussetzungen
 

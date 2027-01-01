@@ -11,11 +11,9 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 
 ## Farben und Schrift
 
-Die Gestaltungsquelle aus dem Visu Toolkit lässt sich für Kachel und IPSView getrennt wählen.
+[Visu Toolkit einrichten und Gestaltungsquelle wählen](../README.md#visu-toolkit)
 
-Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
-oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
-die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Wähle unter **Gestaltungsquelle** die Zentrale und den gewünschten Umfang. Speichere mit **Übernehmen**. Kachel und IPSView haben jeweils eine eigene Auswahl.
 Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
 bisherige Farbzuordnung erhalten.
 
@@ -44,7 +42,7 @@ prüft die Schriftfarbe dafür gesondert.
 | Alle (`all`) | Kameraübersicht |
 | Violett (`violet`) | Aktive Ansicht und ausgewählte Kamera |
 
-Die Automatik hat für die aufgeführten Farben Vorrang. Deine eigenen Werte bleiben gespeichert. Bei **Aus**, einer fehlenden Farbe oder einer nicht erreichbaren Zentrale gilt wieder die jeweilige lokale Darstellung. Livebilder, Vorschaubilder und Aufnahmen behalten ihre Farben.
+Die Automatik hat für die aufgeführten Farben Vorrang. Deine eigenen Werte bleiben gespeichert. Bei **Eigene Gestaltung verwenden**, einer fehlenden Farbe oder einer nicht erreichbaren Zentrale gilt wieder die jeweilige lokale Darstellung. Livebilder, Vorschaubilder und Aufnahmen behalten ihre Farben.
 
 **Bisherige Einstellung (nur Statusfarben)** erhält die alte Verknüpfung für die Fehlerfarbe. Dabei haben eigene Anpassungen Vorrang. Für IPSView setzt diese alte Verknüpfung wie bisher den aktivierten eigenen Stil voraus.
 

@@ -67,16 +67,7 @@ Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hinte
 
 Mit dem Visu Toolkit verwendet die HTML-Box die Ereignisfarbe für Zeitstempel und Neutral für die leere Liste. UI3-Links erhalten die Design-Akzentfarbe oder ersatzweise Violett. Bei aktivierter Kontrastkorrektur prüft das Modul die Linkfarbe auf dem Hintergrund der Alarmliste. Bei Tastaturfokus oder beim Drücken bleibt der Hintergrund in der Akzentfarbe. Dann wird die Schrift auf dieser Farbe geprüft.
 
-Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
-oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
-die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
-Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
-bisherige Farbzuordnung erhalten.
-
-**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
-Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
-Auswahl Schwarz oder Weiß. Dasselbe gilt für die UI3-Links in der Alarmliste.
-Gut lesbare Farben und gespeicherte Einstellungen bleiben erhalten.
+Im **Designer für letzte Alarme (HTML-Box)** wählst du die [Gestaltungsquelle](../README.md#visu-toolkit) für diese Kamera. Speichere mit **Übernehmen**. Die Option zur automatischen Kontrastkorrektur ist zunächst aus. Mit **Eigene Gestaltung verwenden** gelten wieder deine gespeicherten Farben.
 
 ### Alarmereignisse für Automationen
 
