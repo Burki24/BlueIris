@@ -160,6 +160,22 @@ dd { margin: 0; white-space: pre-line; }
 article { border-top: 1px solid; padding-block: .6rem; }
 article img { display: block; width: min(100%, 20rem); margin-block: .35rem; }
 a { color: inherit; }
+#alert-list a {
+    color: var(--bi-camera-color, var(--visu-toolkit-violet, inherit));
+    background-color: var(--bi-camera-background, transparent);
+}
+#alert-list a:is(:focus-visible, :active) {
+    background-color: var(--bi-camera-focus, var(--bi-camera-background, transparent));
+    color: var(--bi-camera-text, var(--bi-camera-color, var(--visu-toolkit-violet, inherit)));
+}
+html[data-clip-design] #alert-list a {
+    color: var(--bi-clip-color);
+    background-color: transparent;
+}
+html[data-clip-focus] #alert-list a:is(:focus-visible, :active) {
+    background-color: var(--visu-toolkit-design-accent);
+    color: var(--visu-toolkit-on-accent);
+}
 @container blueiris (max-width: 520px) {
     #layout, .ipsview-mode #layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
     #camera-list { display: none; }

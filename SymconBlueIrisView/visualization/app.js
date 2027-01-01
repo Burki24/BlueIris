@@ -159,7 +159,9 @@ function setOptions(select, entries, value) {
 }
 
 function render(state) {
+    const contrastChanged = latestState?.autoClipContrast !== state.autoClipContrast;
     latestState = state;
+    if (contrastChanged) updateToolkitMarkers();
     const detail = page === 'cameras' ? state.detail : null;
     const individual = detail?.group === false;
     const recordings = individual && cameraSection === 'recordings';
@@ -194,11 +196,38 @@ function profileStatus(state) {
     return [state.profileName, t(['Schedule', 'Hold', 'Temporary'][state.profileMode] ?? '')].filter(Boolean).join(' · ');
 }
 
+function luminance([r, g, b]) {
+    const linear = value => {
+        const v = value / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+}
+
+// Respect each output's actual background, including the original IPSView layout.
+function clipText(accent, background) {
+    const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(background);
+    if (!latestState?.autoClipContrast || !rgb) return accent;
+    const surface = luminance(rgb.slice(1).map(Number)) + .05;
+    const text = luminance(accent.slice(1).match(/../g).map(pair => parseInt(pair, 16))) + .05;
+    if (Math.max(surface, text) / Math.min(surface, text) >= 4.5) return accent;
+    return surface / .05 >= 1.05 / surface ? '#000000' : '#FFFFFF';
+}
+
 // Keep status text readable even when a supplied color matches the page background.
 // The toolkit style is injected after the application script in native tiles.
 function updateToolkitMarkers() {
     const root = document.documentElement;
     const style = getComputedStyle(root);
+    const accent = style.getPropertyValue('--visu-toolkit-design-accent').trim();
+    const hasDesign = /^#[0-9a-f]{6}$/i.test(accent);
+    root.toggleAttribute('data-clip-design', hasDesign);
+    root.toggleAttribute('data-clip-focus', hasDesign && /^#[0-9a-f]{6}$/i.test(style.getPropertyValue('--visu-toolkit-on-accent').trim()));
+    if (hasDesign) {
+        root.style.setProperty('--bi-clip-color', clipText(accent, style.backgroundColor));
+    } else {
+        root.style.removeProperty('--bi-clip-color');
+    }
     for (const role of ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all']) {
         const color = style.getPropertyValue('--visu-toolkit-' + role).trim();
         if (!/^#[0-9a-f]{6}$/i.test(color)) {
@@ -208,12 +237,8 @@ function updateToolkitMarkers() {
         }
         root.style.setProperty('--bi-marker-' + role, '""');
         if (role === 'error') {
-            const [r, g, b] = color.slice(1).match(/../g).map(pair => {
-                const v = parseInt(pair, 16) / 255;
-                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-            });
-            const luminance = .2126 * r + .7152 * g + .0722 * b;
-            root.style.setProperty('--bi-on-error', luminance > .179 ? '#000' : '#fff');
+            const light = luminance(color.slice(1).match(/../g).map(pair => parseInt(pair, 16)));
+            root.style.setProperty('--bi-on-error', light > .179 ? '#000' : '#fff');
         }
     }
 }
@@ -336,6 +361,14 @@ function renderAlerts(html) {
     const source = document.createElement('template');
     source.innerHTML = html;
     const list = byId('alert-list');
+    // Keep the original URL and markup checks. Never import camera HTML or CSS into the page.
+    const wrapper = source.content.firstElementChild;
+    for (const name of ['color', 'background', 'focus', 'text']) {
+        const value = wrapper?.getAttribute('data-clip-' + name);
+        const property = '--bi-camera-' + name;
+        if (/^#[0-9a-f]{6}$/i.test(value)) list.style.setProperty(property, value);
+        else list.style.removeProperty(property);
+    }
     list.replaceChildren();
     for (const row of source.content.querySelectorAll('article')) {
         const article = document.createElement('article');

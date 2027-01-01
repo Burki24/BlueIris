@@ -574,7 +574,7 @@ class SymconBlueIrisCam extends IPSModule
     /** Replace only our own wrapper, even when the gateway skips unchanged alerts. */
     private function UpdateRecentAlertsStyle(string $html): void
     {
-        $prefix = '<div id="blueiris-alerts-' . $this->InstanceID . '"><style>';
+        $prefix = '<div id="blueiris-alerts-' . $this->InstanceID . '"';
         if (str_starts_with($html, $prefix) && str_ends_with($html, '</div>')) {
             $end = strpos($html, '</style>');
             if ($end !== false) {
@@ -598,6 +598,11 @@ class SymconBlueIrisCam extends IPSModule
                 '--symc-background' => $design['defaultCardColor'] ?? null,
                 '--symc-text'       => $design['onDefaultCardColor'] ?? null
             ]) + $colors;
+            // Normal links sit on the card. Keep the original accent for focus and activation.
+            if (isset($colors['--symc-background']) && $this->ReadPropertyBoolean('TileAutoSelectionContrast')
+                && method_exists($this, 'VisuToolkitSelectionText')) {
+                $colors['--symc-accent'] = self::VisuToolkitSelectionText($colors['--symc-background'], $colors['--symc-accent'], true);
+            }
         }
         $css = '';
         foreach (['--symc-text' => '', '--symc-background' => '', '--symc-heading' => ' strong', '--symc-accent' => ' a', '--symc-neutral' => ' p'] as $token => $selector) {
@@ -608,11 +613,21 @@ class SymconBlueIrisCam extends IPSModule
         }
         if (isset($selection['--visu-toolkit-on-accent'])) {
             $link = '#blueiris-alerts-' . $this->InstanceID . ' a';
-            $css .= $link . ':focus-visible,' . $link . ':active{background-color:' . $colors['--symc-accent']
+            $css .= $link . ':focus-visible,' . $link . ':active{background-color:' . $selection['--visu-toolkit-design-accent']
                 . ';color:' . $selection['--visu-toolkit-on-accent'] . '}';
         }
         if ($css !== '') {
-            $html = $prefix . $css . '</style>' . $html . '</div>';
+            // The view rebuilds each article. Pass only link colors, never the source stylesheet.
+            if (isset($colors['--symc-accent'])) {
+                $prefix .= ' data-clip-color="' . $colors['--symc-accent'] . '"';
+                if (isset($colors['--symc-background'])) {
+                    $prefix .= ' data-clip-background="' . $colors['--symc-background'] . '"';
+                }
+                if (isset($selection['--visu-toolkit-on-accent'])) {
+                    $prefix .= ' data-clip-focus="' . $selection['--visu-toolkit-design-accent'] . '" data-clip-text="' . $selection['--visu-toolkit-on-accent'] . '"';
+                }
+            }
+            $html = $prefix . '><style>' . $css . '</style>' . $html . '</div>';
         }
         if ($this->GetValue('RecentAlerts') !== $html) {
             $this->SetValue('RecentAlerts', $html);
