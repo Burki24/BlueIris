@@ -32,6 +32,8 @@ class BlueIrisView extends IPSModuleStrict
         IPSViewCustomStyle as private LocalIPSViewCustomStyle;
     }
 
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
     protected const VISU_TOOLKIT_ROLES = ['error'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['error'];
     protected const VISU_TOOLKIT_BINDINGS = [
@@ -214,7 +216,7 @@ class BlueIrisView extends IPSModuleStrict
         }
         // An explicit toolkit selection also works on the original camera layout.
         // Leave the legacy error-only link tied to the configured IPSView style.
-        if ($ipsView && method_exists($this, 'VisuToolkitColors') && $this->VisuToolkitColors(true)) {
+        if ($ipsView && method_exists($this, 'VisuToolkitColors') && ($this->VisuToolkitColors(true) || (method_exists($this, 'VisuToolkitDesign') && $this->VisuToolkitDesign(true)))) {
             $css .= $this->VisuToolkitStatusCSS(true);
         }
         return $this->RenderVisualizationHTMLPage($ipsView, [
@@ -466,6 +468,9 @@ class BlueIrisView extends IPSModuleStrict
                 'violet'  => 'Selected view and camera'
             ];
             foreach ($this->VisuToolkitColors($ipsView) as $key => $color) {
+                if ($key === 'violet' && method_exists($this, 'VisuToolkitSelectionColors') && $this->VisuToolkitSelectionColors($ipsView)) {
+                    continue;
+                }
                 $guide['items'][] = [
                     'type'    => 'Label',
                     'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])

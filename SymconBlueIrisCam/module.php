@@ -25,6 +25,8 @@ class SymconBlueIrisCam extends IPSModule
     use \Burki24\SymconModuleHelper\VisuToolkitHelper;
 
     // This HTML box has no historical status-only bindings or separate IPSView style.
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile'];
     protected const VISU_TOOLKIT_ROLES = [];
     protected const VISU_TOOLKIT_BINDINGS = [
         'event'   => ['VisualizationThemeHeadingColor'],
@@ -87,6 +89,9 @@ class SymconBlueIrisCam extends IPSModule
                 'neutral' => 'Empty alert list'
             ];
             foreach ($this->VisuToolkitColors(false) as $key => $color) {
+                if ($key === 'violet' && method_exists($this, 'VisuToolkitSelectionColors') && $this->VisuToolkitSelectionColors(false)) {
+                    continue;
+                }
                 $guide['items'][] = [
                     'type'    => 'Label',
                     'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])
@@ -585,12 +590,26 @@ class SymconBlueIrisCam extends IPSModule
                 }
             }
         }
+        $selection = method_exists($this, 'VisuToolkitSelectionColors') ? $this->VisuToolkitSelectionColors(false) : [];
+        if ($selection) {
+            $design = $this->VisuToolkitDesign(false);
+            $colors['--symc-accent'] = $selection['--visu-toolkit-design-accent'];
+            $colors = array_filter([
+                '--symc-background' => $design['defaultCardColor'] ?? null,
+                '--symc-text'       => $design['onDefaultCardColor'] ?? null
+            ]) + $colors;
+        }
         $css = '';
         foreach (['--symc-text' => '', '--symc-background' => '', '--symc-heading' => ' strong', '--symc-accent' => ' a', '--symc-neutral' => ' p'] as $token => $selector) {
             if (isset($colors[$token])) {
                 $property = $token === '--symc-background' ? 'background-color' : 'color';
                 $css .= '#blueiris-alerts-' . $this->InstanceID . $selector . '{' . $property . ':' . $colors[$token] . '}';
             }
+        }
+        if (isset($selection['--visu-toolkit-on-accent'])) {
+            $link = '#blueiris-alerts-' . $this->InstanceID . ' a';
+            $css .= $link . ':focus-visible,' . $link . ':active{background-color:' . $colors['--symc-accent']
+                . ';color:' . $selection['--visu-toolkit-on-accent'] . '}';
         }
         if ($css !== '') {
             $html = $prefix . $css . '</style>' . $html . '</div>';

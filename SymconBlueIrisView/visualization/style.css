@@ -75,9 +75,11 @@ button, select {
     padding: .35rem .65rem;
 }
 button { cursor: pointer; }
+button:focus-visible { outline-color: var(--visu-toolkit-design-accent, var(--symc-accent)); }
 button[aria-pressed="true"] {
-    border-color: var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8)));
-    background: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8))) 12%, var(--symc-background, var(--card-color, #18212a)));
+    border-color: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8))));
+    background: var(--visu-toolkit-selection, color-mix(in srgb, var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent, var(--accent-color, #59cbe8)))) 12%, var(--symc-background, var(--card-color, #18212a))));
+    color: var(--visu-toolkit-selection-text, inherit);
     font-weight: 600;
 }
 button:disabled { opacity: .6; cursor: default; }

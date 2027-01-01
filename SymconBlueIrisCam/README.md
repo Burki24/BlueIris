@@ -65,7 +65,17 @@ Die Funktion ist pro Kamera optional. Das Gateway aktualisiert die Alarme höchs
 
 Im **Designer für letzte Alarme (HTML-Box)** kannst du Text, Zeitstempel, Hintergrund und UI3-Links separat einfärben. Aktiviere **Eigene Alarmfarben verwenden** und ändere die gewünschten Farben. Die Änderung gilt sofort für bereits angezeigte Alarme. Ausschalten stellt die bisherige Darstellung wieder her. Vorschaubilder und die separate Blue-Iris-Ansicht bleiben unverändert.
 
-Mit einer kompatiblen Visu Zentrale kannst du im selben Designer unter **Farben aus Visu Toolkit** die Option **Farben übernehmen** oder die gewünschte Zentrale wählen. Nach dem Speichern verwendet die Box Ereignis (`event`) für Zeitstempel, Violett (`violet`) für UI3-Links und Neutral (`neutral`) für die leere Liste. Die Auswahl gilt pro Kamera. Text und Hintergrund bleiben lokal einstellbar. Bei **Aus** oder fehlenden Farben gelten wieder deine gespeicherten Werte.
+Mit dem Visu Toolkit verwendet die HTML-Box die Ereignisfarbe für Zeitstempel und Neutral für die leere Liste. UI3-Links erhalten die Design-Akzentfarbe oder ersatzweise Violett. Die Korrektur wirkt beim Fokussieren und Aktivieren der Links.
+
+Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
+oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
+die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
+bisherige Farbzuordnung erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
+Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
+Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
 
 ### Alarmereignisse für Automationen
 

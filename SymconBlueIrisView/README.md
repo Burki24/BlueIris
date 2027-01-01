@@ -11,7 +11,18 @@ Die optionale Ansicht zeigt Zustand und Kameras eines Blue-Iris-Servers. Sie kan
 
 ## Farben und Schrift
 
-**Farben aus Visu Toolkit** findest du getrennt im Kachel- und im IPSView-Designer, sobald eine kompatible Visu Zentrale vorhanden ist. Wähle **Farben übernehmen** oder bei mehreren Zentralen den gewünschten Eintrag und speichere. Ein Schritt pro Ausgabe genügt. Die Farbkarte zeigt die übernommenen Farben.
+Die Gestaltungsquelle aus dem Visu Toolkit lässt sich für Kachel und IPSView getrennt wählen.
+
+Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
+oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
+die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
+bisherige Farbzuordnung erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
+Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
+Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
+Du kannst die Korrektur für Kachel und IPSView getrennt aktivieren.
 
 | Farbe | Verwendung |
 | --- | --- |
